@@ -1,3 +1,4 @@
+import {Computer} from "./ui/Computer"
 import {useCallback,useEffect,useRef,useState,lazy,Suspense} from 'react'
 import {createRoot} from 'react-dom/client'
 import {ArrowRight,BookOpen,CalendarDays,Check,ChevronLeft,ChevronRight,Clock3,History,Layers,Map,Monitor,Network,PanelLeft,PanelRight,Settings,SquareTerminal,Undo2,X,Save as SaveIcon,RotateCcw,Inbox,MessageSquare,ChartNoAxesCombined} from 'lucide-react'
@@ -30,6 +31,7 @@ function App(){
  const [group,setGroup]=useState(0)
  const [filter,setFilter]=useState('')
  const [office,setOffice]=useState(1)
+ const [desk,setDesk]=useState(0)
  const [undo,setUndo]=useState<State[]>([])
  const [saved,setSaved]=useState(false)
  const [toast,setToast]=useState('')
@@ -66,7 +68,7 @@ function App(){
  const send=useCallback((action:Action)=>{
  if(!day||!save||!s||action.type==="inspect"&&s.tasks[s.selected].seen)return
  const next=apply(day,s,action)
- if(['change','volume','adapter','site'].includes(action.type))setUndo(prev=>[...prev.slice(-19),s])
+ if(['change','volume','adapter','site','pc'].includes(action.type))setUndo(prev=>[...prev.slice(-19),s])
  if(action.type==='select'){setOffice(day.tasks[action.number]?.office??1);setTab(0)}
  if(action.type==='verify'){setMobile(2);if(window.innerWidth<=960)window.scrollTo(0,0)}
  update({...save,[save.replay?'replay':'current']:next})
@@ -78,7 +80,7 @@ function App(){
  try{
  const active=data.replay??data.current
  const list=await load(active.id)
- setDays(list);setGroup(chapter(active.id));setPage(undefined);setUndo([]);setTab(0);setMobile(1);setOffice(list.find(d=>d.id===active.id)?.tasks[active.selected].office??1);update(data)
+ setDays(list);setGroup(chapter(active.id));setPage(undefined);setUndo([]);setDesk(0);setTab(0);setMobile(1);setOffice(list.find(d=>d.id===active.id)?.tasks[active.selected].office??1);update(data)
  }catch{tell('Не удалось загрузить смену. Попробуй ещё раз.')}finally{setBusy(false)}
  }
  const finish=()=>{
@@ -97,7 +99,7 @@ function App(){
  await open({...save,current:start(next.find(d=>d.id===day.id+1)!,s.backup||day.tasks.some((t,i)=>t.key==='backupPlan'&&s.tasks[i].value===t.target)),checkpoint:undefined})
  }catch{tell('Не удалось открыть следующую смену. Повтори попытку.')}
  }
- const select=(i:number)=>{send({type:'select',number:i});setMobile(1)}
+ const select=(i:number)=>{setDesk(0);send({type:'select',number:i});setMobile(1)}
  const go=(p:Screen|undefined)=>{setPage(p);if(!p)setTab(0)}
  const restore=(state:State)=>update({...save,[replay?'replay':'current']:state})
  const props={day,s,send,term:()=>setPage('Термин')}
@@ -120,12 +122,12 @@ function App(){
  {!hide[0]&&<aside className="left"><Queue day={day} s={s} select={select}/></aside>}
  <div className="center">
  <div className="toolbar"><button className="icon collapse" title="Панель заявок" onClick={()=>setHide([!hide[0],hide[1]])}><PanelLeft/></button>
- {tools.map(([name,Icon],i)=><button key={name} title={name} className={tab===i?'active':''} onClick={()=>setTab(i)}><Icon size={17}/><span>{name}</span></button>)}
+ {tools.map(([name,Icon],i)=><button key={name} title={name} className={tab===i||tab===5&&i===0?'active':''} onClick={()=>setTab(i)}><Icon size={17}/><span>{name}</span></button>)}
  <button className="icon collapse" title="Панель деталей" onClick={()=>setHide([hide[0],!hide[1]])}><PanelRight/></button></div>
- {tab<2&&<><Office day={day.id} office={office} person={t.person} open={n=>{if(n===0)setTab(0);else{send({type:'visit',value:'ПК '+(n+1)});tell('ПК '+(n+1)+' · Рабочее место без заявок')}}}/>
- {day.id>=136&&<div className="row">{[1,2].map(n=><button key={n} onClick={()=>setOffice(n)}>Офис {n}</button>)}</div>}
- {tab===0?<Work {...props}/>:<div className="work"><h2>{day.news}</h2><p>{day.goal}</p><button className="primary" onClick={()=>setTab(0)}>Открыть ПК · {t.person}</button></div>}</>}
- {tab>=2&&<Suspense fallback="Открываю инструмент…"><NetworkView {...props} tab={tab}/></Suspense>}
+ {(tab<2||tab===5)&&<><Office day={day.id} office={office} person={t.person} open={n=>{setDesk(n+(office-1)*8);setTab(5);send({type:'visit',value:'ПК '+(n+1)})}}/>
+ {day.id>=136&&<div className="row">{[1,2].map(n=><button key={n} onClick={()=>{setOffice(n);setDesk((n-1)*8)}}>Офис {n}</button>)}</div>}
+ {tab===5?<><button onClick={()=>setTab(0)}>Вернуться к заявке</button><Computer {...props} desk={desk}/></>:tab===0?<Work {...props}/>:<div className="work"><h2>{day.news}</h2><p>{day.goal}</p><button className="primary" onClick={()=>{setDesk((office-1)*8);setTab(5)}}>Открыть ПК · {t.person}</button></div>}</>}
+ {tab>=2&&tab<5&&<Suspense fallback="Открываю инструмент…"><NetworkView {...props} tab={tab}/></Suspense>}
  </div>
  {!hide[1]&&<aside className="right"><Details key={day.id+'-'+s.selected} {...props} finish={finish}/></aside>}
  </main>
