@@ -1,0 +1,380 @@
+import { useState } from "react";
+import {
+  AppWindow,
+  FolderOpen,
+  Activity,
+  Monitor,
+  Plug,
+  Printer,
+  FileText,
+  Check,
+  TriangleAlert,
+} from "lucide-react";
+import {
+  devices,
+  programs,
+  intact,
+  printerReady,
+  pcHealthy,
+  type Device,
+  type Program,
+  type Station,
+} from "../engine/computer";
+import { online, type Action, type State } from "../engine/sim";
+import type { Day } from "../engine/types";
+
+const sections = [
+  ["Приложения", AppWindow],
+  ["Файлы", FolderOpen],
+  ["Процессы", Activity],
+  ["Устройства", Plug],
+] as const;
+const folders = ["Документы", "Архив", "Корзина"] as const;
+type Folder = (typeof folders)[number];
+type Props = { day: Day; s: State; send: (a: Action) => void; desk: number };
+
+function Files({
+  pc,
+  send,
+  desk,
+}: {
+  pc: Station;
+  send: Props["send"];
+  desk: number;
+}) {
+  const [folder, setFolder] = useState<Folder>("Документы");
+  const [selected, setSelected] = useState("");
+  const [name, setName] = useState("");
+  const [text, setText] = useState("");
+  const [newFile, setNewFile] = useState(false);
+  const file = pc.files.find((f) => f.folder === folder && f.name === selected);
+  const canEdit = pc.processes.notes && pc.devices.keyboard;
+  const open = (name: string, content: string) => {
+    setSelected(name);
+    setText(content);
+    setNewFile(false);
+  };
+  const leave = () => {
+    setSelected("");
+    setNewFile(false);
+  };
+  const filename = name.trim().replace(/\.txt$/i, "") + ".txt";
+  const valid =
+    /^[\p{L}\p{N} _.-]+\.txt$/u.test(filename) &&
+    filename.length <= 48 &&
+    name.trim() !== "" &&
+    !pc.files.some((f) => f.name === filename);
+  return (
+    <>
+      <div className="between">
+        <label>
+          Папка
+          <select
+            value={folder}
+            onChange={(e) => {
+              setFolder(e.target.value as Folder);
+              leave();
+            }}
+          >
+            {folders.map((f) => (
+              <option key={f}>{f}</option>
+            ))}
+          </select>
+        </label>
+        <button
+          disabled={!canEdit || pc.files.length >= 20}
+          onClick={() => {
+            setFolder("Документы");
+            setSelected("");
+            setName("");
+            setText("");
+            setNewFile(true);
+          }}
+        >
+          Новый файл
+        </button>
+      </div>
+      {!canEdit && (
+        <p className="warn">
+          Для редактирования нужен запущенный Блокнот и подключённая клавиатура.
+        </p>
+      )}
+      <div className="row">
+        {pc.files
+          .filter((f) => f.folder === folder)
+          .map((f) => (
+            <button
+              key={f.name}
+              aria-pressed={f.name === selected}
+              onClick={() => open(f.name, f.content)}
+            >
+              <FileText />
+              {f.name}
+            </button>
+          ))}
+      </div>
+      {!pc.files.some((f) => f.folder === folder) && <small>Папка пуста</small>}
+      {newFile && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!valid || !canEdit) return;
+            send({
+              type: "pc",
+              desk,
+              op: "create",
+              name: filename,
+              content: text,
+            });
+            open(filename, text);
+          }}
+        >
+          <label>
+            Имя файла
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Заметка"
+              maxLength={44}
+              required
+            />
+          </label>
+          {name && !valid && (
+            <p className="warn">
+              Укажи уникальное имя без специальных символов.
+            </p>
+          )}
+          <label>
+            Текст
+            <textarea
+              maxLength={4096}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
+          </label>
+          <div className="row">
+            <button className="primary" disabled={!valid || !canEdit}>
+              Создать
+            </button>
+            <button type="button" onClick={leave}>
+              Отмена
+            </button>
+          </div>
+        </form>
+      )}
+      {file && (
+        <>
+          <label>
+            {file.name}
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              maxLength={4096}
+              readOnly={!canEdit || folder === "Корзина"}
+            />
+          </label>
+          <div className="row">
+            {folder !== "Корзина" && (
+              <>
+                <button
+                  className="primary"
+                  disabled={!canEdit || text === file.content}
+                  onClick={() =>
+                    send({
+                      type: "pc",
+                      desk,
+                      op: "write",
+                      name: file.name,
+                      content: text,
+                    })
+                  }
+                >
+                  Сохранить файл
+                </button>
+                <button
+                  disabled={!printerReady(pc) || pc.printCount >= 10000}
+                  onClick={() =>
+                    send({ type: "pc", desk, op: "print", name: file.name })
+                  }
+                >
+                  <Printer />
+                  Напечатать
+                </button>
+              </>
+            )}
+            {folders
+              .filter(
+                (f) =>
+                  f !== folder && (folder !== "Корзина" || f === "Документы"),
+              )
+              .map((f) => (
+                <button
+                  key={f}
+                  onClick={() => {
+                    send({
+                      type: "pc",
+                      desk,
+                      op: "move",
+                      name: file.name,
+                      folder: f,
+                    });
+                    leave();
+                  }}
+                >
+                  {f === "Корзина"
+                    ? "В корзину"
+                    : f === "Архив"
+                      ? "В архив"
+                      : "В документы"}
+                </button>
+              ))}
+          </div>
+          {folder !== "Корзина" && (
+            <small>
+              {printerReady(pc)
+                ? "Печать доступна"
+                : "Проверь принтер и процесс печати"}{" "}
+              · Напечатано файлов: {pc.printCount}
+            </small>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+function Desktop({ day, s, send, desk }: Props) {
+  const [section, setSection] = useState(0);
+  const pc = s.pc[desk];
+  if (!pc)
+    return (
+      <section className="work">
+        <p>Это место пока не подключено к офису.</p>
+      </section>
+    );
+  const net = desk === 0 ? s.adapter : pc.devices.network;
+  const connected = desk === 0 ? online(day, s) : net && s.site;
+  const isHealthy =
+    desk === 0 ? pcHealthy(s) && net : net && pc.processes.sync && intact(pc);
+  const switches = (Object.keys(programs) as Program[]).map((program, i) => {
+    const running = pc.processes[program];
+    const detail =
+      program === "sync"
+        ? intact(pc)
+          ? "План смены на месте"
+          : "План требует восстановления"
+        : program === "print"
+          ? printerReady(pc)
+            ? "Готово к печати"
+            : "Печать недоступна"
+          : program === "portal"
+            ? connected
+              ? "Сайт доступен"
+              : "Нет связи с сайтом"
+            : pc.files.filter((f) => f.folder === "Документы").length +
+              " файлов в документах";
+    return (
+      <div key={program} className="between">
+        <div>
+          <strong>{programs[program]}</strong>
+          <small>
+            {running
+              ? section === 2
+                ? "Память: " + [38, 145, 22, 18][i] + " МБ"
+                : detail
+              : "Остановлено"}
+          </small>
+        </div>
+        <div className="row">
+          {program === "notes" && running && section === 0 && (
+            <button onClick={() => setSection(1)}>Открыть</button>
+          )}
+          <button
+            onClick={() =>
+              send({
+                type: "pc",
+                desk,
+                op: "program",
+                program,
+                running: !running,
+              })
+            }
+          >
+            {running ? "Остановить" : "Запустить"}
+          </button>
+        </div>
+      </div>
+    );
+  });
+  return (
+    <section className="work">
+      <div className="workhead">
+        <div className="row">
+          <span className="glyph">
+            <Monitor />
+          </span>
+          <div>
+            <h2>
+              ПК {(desk % 8) + 1} · {desk >= 8 ? "Север" : "Вектор"}
+            </h2>
+            <small>
+              {desk === 0
+                ? day.tasks[s.selected].person
+                : "Рабочее место без заявки"}
+            </small>
+          </div>
+        </div>
+        <span className={isHealthy ? "ok" : "warn"}>
+          {isHealthy ? <Check /> : <TriangleAlert />}
+          {isHealthy ? "Готов к работе" : "Проверь настройки"}
+        </span>
+      </div>
+      <div className="row">
+        {sections.map(([title, Icon], i) => (
+          <button
+            key={title}
+            aria-pressed={i === section}
+            onClick={() => setSection(i)}
+          >
+            <Icon />
+            {title}
+          </button>
+        ))}
+      </div>
+      {section === 1 ? (
+        <Files pc={pc} desk={desk} send={send} />
+      ) : section === 3 ? (
+        (Object.keys(devices) as Device[]).map((device) => {
+          const active = device === "network" ? net : pc.devices[device];
+          return (
+            <div className="between" key={device}>
+              <div>
+                <strong>{devices[device]}</strong>
+                <small>{active ? "Подключено" : "Отключено"}</small>
+              </div>
+              <button
+                onClick={() => send({ type: "pc", desk, op: "device", device })}
+              >
+                {active ? "Отключить" : "Подключить"}
+              </button>
+            </div>
+          );
+        })
+      ) : (
+        switches
+      )}
+      {!intact(pc) && (
+        <div className="between">
+          <span className="warn">Повреждён или перемещён план смены.</span>
+          <button onClick={() => send({ type: "pc", desk, op: "restore" })}>
+            Вернуть исходный файл
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function Computer(props: Props) {
+  return <Desktop key={props.desk} {...props} />;
+}
