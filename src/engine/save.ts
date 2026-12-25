@@ -12,6 +12,7 @@ const ticket = z.object({
   seen: z.boolean(),
   verified: z.boolean(),
   note: z.string(),
+  autoReport: z.string().optional(),
   hints: list.max(6),
   attempts: z.int().nonnegative(),
   closed: z.boolean(),
