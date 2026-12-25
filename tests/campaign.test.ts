@@ -141,6 +141,8 @@ function solve(d: Day, backup: boolean, previous?: State) {
       expect(apply(d, noted, { type: "close" }).tasks[index].closed).toBe(
         false,
       );
+      if (d.id === 4)
+        for (const value of "812") s = apply(d, s, { type: "trial", value });
       s = apply(d, s, { type: "verify" });
       expect(s.tasks[index].verified).toBe(true);
       s = apply(d, s, { type: "note", value: t.cause + " " + t.lesson });

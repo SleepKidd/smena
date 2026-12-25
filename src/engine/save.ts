@@ -26,6 +26,10 @@ const ticket = z.object({
   autoDNS: z.boolean(),
   appSound: z.boolean(),
   tested: z.boolean(),
+  trial: z
+    .string()
+    .regex(/^(up|[0-9]{1,3})$/)
+    .optional(),
   before: list,
 });
 const state = z
@@ -142,6 +146,7 @@ export function validate(data: Save, days: Day[]) {
         (a, i) =>
           !d.tasks[i].options.includes(a.value) ||
           (a.autoDNS && d.id !== 38) ||
+          (a.trial !== undefined && d.id !== 4) ||
           (a.compared && !a.seen) ||
           (a.closed && !a.verified) ||
           (a.verified && !ready(d, s, i)),

@@ -126,6 +126,7 @@ function App() {
   };
   const [resetKey, resetDetails] = useState(0);
   const [mobile, setMobile] = useState(2);
+  const [moreTools, setMoreTools] = useState(false);
   const [hide, setHide] = useState([false, false]);
   const [prefs, setPrefs] = useState({
     theme: localStorage.theme || "dark",
@@ -280,8 +281,13 @@ function App() {
         setDetail(1);
         setShowBrief(true);
         if (guide) updateGuide(0);
-        setMobile(2);
-        if (window.innerWidth <= 960) window.scrollTo(0, 0);
+        const checked = next.tasks[next.selected].verified;
+        setMobile(checked ? 2 : 1);
+        if (checked) {
+          setFocus(false);
+          setHide([false, false]);
+          if (window.innerWidth <= 960) window.scrollTo(0, 0);
+        }
       }
       update({ ...save, [save.replay ? "replay" : "current"]: next });
     },
@@ -318,7 +324,14 @@ function App() {
       setMenu(false);
       setHasSave(true);
       updateGuide(0);
-      setMobile(active.screen === 5 ? 1 : 2);
+      setMobile(
+        active.screen === 5 ||
+          (active.screen === 0 &&
+            active.tasks[active.selected].seen &&
+            !active.tasks[active.selected].verified)
+          ? 1
+          : 2,
+      );
       setOffice(n >= 8 ? 2 : 1);
       update(data);
       if (complete(d, active)) setPage("Разбор");
@@ -432,6 +445,7 @@ function App() {
   const props = { day, s, send, term: () => setPage("Термин") };
   const activeDesk = deskFor(day, s.selected);
   const switchTab = (next: number, n = activeDesk, panel?: number) => {
+    setMoreTools(false);
     setTab(next);
     setDesk(n);
     setLastDesk(n);
@@ -687,6 +701,7 @@ function App() {
             />
           )}
           <main
+            data-intro={guide}
             className={
               "layout m" +
               mobile +
@@ -700,7 +715,11 @@ function App() {
               </aside>
             )}
             <div className="center">
-              <div className="toolbar">
+              <div
+                className="toolbar"
+                data-beginner={day.id <= 15}
+                data-more={moreTools}
+              >
                 <button
                   className="icon collapse"
                   title="Панель заявок"
@@ -748,15 +767,22 @@ function App() {
                   <PanelRight />
                 </button>
               </div>
+              {day.id <= 15 && tab <= 1 && moreTools && (
+                <button
+                  className="moreTools"
+                  onClick={() => setMoreTools(false)}
+                >
+                  Скрыть инструменты
+                </button>
+              )}
               {tab !== 1 && (
-                <div className="context">
+                <div className={"context" + (tab === 0 ? " workContext" : "")}>
                   <button onClick={() => switchTab(1, lastDesk)}>
                     <MapIcon size={16} />К офису
                   </button>
-                  <span>{brief(t).goal}</span>
+                  {tab !== 0 && <span>{brief(t).goal}</span>}
                   <button onClick={reveal}>
-                    <MessageSquare size={16} />
-                    Переписка
+                    <MessageSquare size={16} />К заявке
                   </button>
                 </div>
               )}
@@ -798,6 +824,12 @@ function App() {
                         </button>
                       ))}
                   </div>
+                  {guide === 2 && (
+                    <p className="mapInstruction">
+                      Найди на карте стол с номером <b>03</b> и нажми на него.
+                      Это компьютер Ильи.
+                    </p>
+                  )}
                   <Office
                     day={day.id}
                     data={day}
@@ -833,6 +865,7 @@ function App() {
               )}
               {tab === 0 && (
                 <Work
+                  key={day.id + "-" + s.selected}
                   {...props}
                   openPC={(n) => switchTab(5, activeDesk, n)}
                   openTab={(n) => switchTab(n)}
@@ -848,6 +881,17 @@ function App() {
                 <Suspense fallback="Открываю инструмент…">
                   <NetworkView key={s.selected} {...props} tab={tab} />
                 </Suspense>
+              )}
+              {day.id <= 15 && tab <= 1 && !moreTools && (
+                <button
+                  className="moreTools"
+                  onClick={() => {
+                    setMoreTools(true);
+                    window.scrollTo(0, 0);
+                  }}
+                >
+                  Другие инструменты
+                </button>
               )}
             </div>
             {!hide[1] && !focus && showBrief && (
@@ -943,14 +987,14 @@ function App() {
             <>
               <h3>От сообщения до решения</h3>
               <p>
-                Открой заявку, уточни симптомы и найди сотрудника на карте. На
-                его компьютере проверь, что происходит. В журнале сохранятся
-                наблюдения.
+                Нажми «Открыть заявку». Прочитай, что не получается у
+                сотрудника. Нажми «Открыть ПК» под его сообщением или выбери
+                стол с тем же номером на карте.
               </p>
               <p>
-                Измени настройку и повтори действие сотрудника. Когда он
-                подтвердит результат, закрой заявку. Свой комментарий можно
-                добавить по желанию.
+                На компьютере нажми голубую кнопку и посмотри, что сейчас не
+                работает. Измени настройку и проверь результат. Если получилось,
+                нажми «Закрыть заявку». Писать отчёт не нужно.
               </p>
               <button className="primary" onClick={train}>
                 {hasSave ? "Повторить обучение" : "Начать игру"}
