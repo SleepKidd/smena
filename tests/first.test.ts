@@ -139,3 +139,30 @@ it("Ползунок объединяет соседние изменения, �
   expect(s.tasks[0].changes).toHaveLength(3);
   expect(s.tasks[0].changes[2]).toBe("Громкость: 100% → 70%");
 });
+it("Мышь: выбор картинки не работает до подключения, чужая картинка не подтверждает задачу", () => {
+  const d = days[1];
+  let s = apply(d, start(d), { type: "inspect" });
+  s = apply(d, s, { type: "verify" });
+  expect(s.tasks[0].verified).toBe(false);
+  s = apply(d, s, { type: "change", value: "В USB-порту" });
+  s = apply(d, s, { type: "trial", value: "sun" });
+  expect(s.tasks[0].feedback).toContain("горы");
+  expect(s.tasks[0].verified).toBe(false);
+  s = apply(d, s, { type: "verify" });
+  expect(s.tasks[0].verified).toBe(true);
+});
+it("Цифры: клавиша 8 двигает выделение, а после переключения вводит цифру", () => {
+  const d = days[3];
+  let s = apply(d, start(d), { type: "inspect" });
+  s = apply(d, s, { type: "trial", value: "8" });
+  expect(s.tasks[0].trial).toBe("up");
+  s = apply(d, s, { type: "change", value: "Ввод цифр" });
+  expect(apply(d, s, { type: "verify" }).tasks[0].verified).toBe(false);
+  s = apply(d, s, { type: "trial", value: "8" });
+  expect(s.tasks[0].trial).toBe("8");
+  s = apply(d, s, { type: "trial", value: "2" });
+  expect(apply(d, s, { type: "verify" }).tasks[0].verified).toBe(false);
+  s = apply(d, s, { type: "trial", value: "clear" });
+  for (const value of "812") s = apply(d, s, { type: "trial", value });
+  expect(apply(d, s, { type: "verify" }).tasks[0].verified).toBe(true);
+});

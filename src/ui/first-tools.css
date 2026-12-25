@@ -1,0 +1,408 @@
+.tryTool {
+  display: grid;
+  gap: 0.8rem;
+  min-width: 0;
+}
+.tryTool p {
+  margin: 0.25rem 0 0;
+  line-height: 1.45;
+}
+.tryHelp {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+}
+.tryHelp svg {
+  flex: none;
+}
+.tryTool button {
+  min-height: 44px;
+}
+.tryTool .trySwitch {
+  border: 1px solid var(--accent, #66d7fa);
+  font-weight: 700;
+}
+.tryTool .trySwitch[aria-pressed="true"] {
+  color: var(--green);
+}
+.pictureChoice,
+.numDemo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.pictureChoice button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.45rem;
+  padding: 1rem 0.25rem;
+  background: #193544;
+  color: #e5faff;
+}
+.pictureChoice button:first-child {
+  background: linear-gradient(160deg, #267e97, #103948);
+}
+.pictureChoice button:last-child {
+  background: linear-gradient(160deg, #945820, #473726);
+}
+.pictureChoice button > svg:last-child {
+  position: absolute;
+  right: 0.4rem;
+  bottom: 0.4rem;
+  width: 16px;
+}
+.pictureChoice button[aria-pressed="true"] {
+  outline: 3px solid #58d8ae;
+  outline-offset: 2px;
+}
+.numTable,
+.numKeys {
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+}
+.numTable span,
+.numTable b {
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.numTable span.activeCell {
+  outline: 2px solid #50bde7;
+  outline-offset: -2px;
+  font-weight: bold;
+}
+.numKeys {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.numKeys button {
+  padding: 0.22rem;
+  gap: 0.12rem;
+}
+.numKeys button:first-child {
+  grid-column: 1/-1;
+  font-size: 0.85rem;
+}
+.numKeys button:last-child {
+  grid-column: 2/-1;
+  font-size: 0.9rem;
+}
+@media (max-width: 480px) {
+  .numDemo {
+    grid-template-columns: minmax(0, 1fr) minmax(142px, 1.25fr);
+    gap: 0.5rem;
+  }
+  .numTable b,
+  .numTable span {
+    padding: 0.45rem 0.3rem;
+  }
+  .numKeys button {
+    min-height: 42px;
+  }
+}
+@media (max-width: 355px) {
+  .numDemo {
+    grid-template-columns: 1fr;
+  }
+}
+.app .details .startHere,
+.nextStep,
+.mapInstruction {
+  border-left: 3px solid var(--accent);
+  padding: 0.65rem 0.85rem;
+  background: var(--soft);
+  color: var(--text);
+  border-radius: 0 10px 10px 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.app .details .startHere {
+  display: grid;
+  gap: 0.22rem;
+}
+.startHere b,
+.nextStep b,
+.mapInstruction b {
+  color: var(--accent);
+}
+.nextStep p {
+  margin: 0.25rem 0 0;
+}
+.app .details .message h3 {
+  margin: 0 0 0.45rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.app .details .message,
+.app .details .objectiveText,
+.app .details .startHere {
+  font-size: 1rem;
+}
+.app .details .ticketActions .primary,
+.app .workfoot .primary {
+  min-height: 48px;
+  line-height: 1.35;
+}
+.app .workhead h2,
+.app .workhead .row {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app .workhead h2 {
+  font-size: 1.16rem;
+}
+.app .workhead .icon,
+.app .workhead .small {
+  flex-shrink: 0;
+}
+.app .workhead {
+  flex-wrap: wrap;
+}
+.app .work .objective b {
+  display: block;
+  color: var(--accent);
+  font-size: 0.88rem;
+  margin-bottom: 0.16rem;
+}
+.app .work .objective {
+  line-height: 1.43;
+}
+.app .work .readback {
+  line-height: 1.5;
+  padding: 0.7rem 0.85rem;
+  border-left: 3px solid var(--amber);
+  background: var(--card);
+  border-radius: 0 8px 8px 0;
+  margin: 0;
+}
+.app .work .readback.ok {
+  border-color: var(--green);
+}
+.app .work .readback b {
+  color: var(--amber);
+}
+.app .work .readback.ok b {
+  color: var(--green);
+}
+.app .workfoot {
+  display: grid;
+  gap: 0.48rem;
+}
+.app .workfoot small {
+  font-size: 0.91rem;
+  line-height: 1.4;
+}
+.app .workfoot .primary {
+  width: 100%;
+}
+.app .work .operation select {
+  min-height: 46px;
+  font-size: max(1rem, 16px);
+}
+.app .context.workContext {
+  justify-content: space-between;
+}
+.app .taskShortcut {
+  box-shadow: inset 0 0 0 1px #89e5ff;
+}
+.app .mapInstruction {
+  margin: 0.65rem 0;
+}
+.app .details .ticketActions .office-link {
+  order: 3;
+}
+.app .details .ticketActions .ghost {
+  order: 2;
+}
+.app .details .ticketActions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.app .details .confirmation.warn {
+  line-height: 1.5;
+}
+.app .layout .right .details .primary {
+  min-height: 48px;
+}
+@media (max-width: 960px) {
+  .app
+    .toolbar[data-beginner="true"]:not([data-more="true"]):has(
+      button.active:is([title="Карта офиса"], [title="Рабочее место"])
+    ) {
+    display: none;
+  }
+  .app .layout .center .context.workContext {
+    display: none;
+  }
+
+  .app .layout .right .details {
+    gap: 0.9rem;
+  }
+  .app .layout .right .details .message {
+    padding: 0.75rem;
+  }
+  .app .layout .center .work {
+    padding: 0.85rem;
+    gap: 0.85rem;
+  }
+  .app .layout .center .work .objective {
+    padding: 0.65rem;
+  }
+  .app .layout .center .workhead .small {
+    font-size: 0.88rem;
+  }
+  .app .layout .center .workhead .row {
+    flex-wrap: nowrap;
+  }
+  .app .layout .center .workhead .row .icon {
+    min-width: 36px;
+  }
+  .app .layout .center .workhead .row h2 {
+    font-size: 1.06rem;
+  }
+  .app .layout .center .work .devices button {
+    min-height: 52px;
+    font-size: 0.94rem;
+  }
+  .app .layout .center .work .signal {
+    padding: 0.35rem;
+  }
+  .app .layout .center .work .signal-route {
+    padding: 0.6rem;
+  }
+  .app .layout .center .work .volume {
+    padding: 0.6rem;
+  }
+  .app .layout .center .desktop .bench h2 {
+    font-size: 1.1rem;
+  }
+  .app .layout .center .desktop .bench p {
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+}
+.app .work .readback {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.app .work .readback b {
+  display: inline;
+}
+.app .ticketActions .proofText {
+  line-height: 1.45;
+  margin: 0.35rem 0;
+}
+.app .ticketActions .proofText p {
+  margin: 0;
+}
+.app .ticketActions .proofText h3 {
+  margin: 0 0 0.25rem;
+}
+.app .details .startHere span {
+  font-size: 0.94rem;
+}
+.app .details .startHere {
+  padding: 0.52rem 0.7rem;
+}
+.app .details .ticketActions .primary {
+  order: 0;
+}
+.app .details .ticketActions .office-link {
+  order: 3;
+}
+.app .details .ticketActions .proofText {
+  order: 1;
+}
+.app .details .ticketActions button:not(.primary) {
+  order: 2;
+}
+.app .details .ticketActions button.office-link {
+  order: 3;
+}
+@media (max-width: 960px) {
+  .app .layout.m2 .right .details .startHere {
+    background: none;
+    border: 0;
+    padding: 0;
+    gap: 0;
+  }
+  .app .layout.m2 .right .details .startHere b {
+    display: none;
+  }
+  .app .layout.m2 .right .details .message h3 {
+    margin-bottom: 0.2rem;
+  }
+  .app .layout.m2 .right .details .objectiveText h3 {
+    margin: 0 0 0.25rem;
+  }
+  .app .layout.m2 .right .details .objectiveText p {
+    margin: 0;
+  }
+  .app .layout.m2 .right .details {
+    gap: 0.65rem;
+  }
+  .app .layout.m2 .right .details .message {
+    padding: 0.6rem;
+    line-height: 1.42;
+  }
+  .app .layout.m2 .right .details .employee {
+    gap: 0.55rem;
+  }
+  .app .layout.m2 .right .subtabs button {
+    padding: 0.7rem 0.22rem;
+  }
+  .app .layout.m2 .right .details .ticketActions {
+    gap: 0.45rem;
+  }
+  .app .layout.m2 .right .details .ticketActions .primary {
+    min-height: 44px;
+  }
+  .app .layout.m2 .right .details .ticketActions .startHere {
+    font-size: 0.91rem;
+  }
+  .app .layout.m2 .right .details .ticketActions .startHere span {
+    font-size: 0.91rem;
+  }
+  .app .layout.m2 .right .details .ticketActions .startHere b {
+    display: none;
+  }
+  .app .mentor:has(+ .layout.m2) {
+    padding: 0.55rem 0.8rem;
+    gap: 0.45rem;
+  }
+  .app .mentor:has(+ .layout.m2) p {
+    margin: 0.16rem 0;
+    font-size: 0.92rem;
+    line-height: 1.36;
+  }
+  .app .mentor:has(+ .layout.m2) button {
+    padding: 0.22rem 0.5rem;
+    min-height: 32px;
+  }
+  .app .layout[data-intro="2"] .details .startHere {
+    display: none;
+  }
+  .app .layout.m2 .right .details .ticketActions .proofText {
+    margin-top: 0.65rem;
+  }
+}
+
+.app .moreTools {
+  display: none;
+}
+@media (max-width: 960px) {
+  .app .moreTools {
+    display: flex;
+    padding: 0.7rem;
+    align-self: center;
+    font-size: 0.92rem;
+  }
+  .app .layout .center .work .readback {
+    scroll-margin-block-end: 78px;
+  }
+  .app .layout .center .work .devices button {
+    min-height: 46px;
+  }
+}

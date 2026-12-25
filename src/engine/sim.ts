@@ -59,6 +59,7 @@ export type Ticket = {
   autoDNS: boolean;
   appSound: boolean;
   tested: boolean;
+  trial?: string;
   before: string[];
 };
 export type State = {
@@ -81,6 +82,7 @@ export type State = {
 export type Action =
   | PrintAction
   | PcAction
+  | { type: "trial"; value: string }
   | { type: "comparePC"; desk: number }
   | {
       type: "select" | "ask" | "volume" | "screen";
@@ -171,10 +173,20 @@ export function blockage(day: Day, s: State, i = s.selected): string {
   const t = day.tasks[i],
     a = s.tasks[i],
     pc = station(day, s, i);
-  if (t.key === "audio")
-    return audioState(day, s).works
-      ? ""
-      : audioState(day, s).signal + ". " + t.failure;
+  if (t.key === "audio") {
+    const sound = audioState(day, s);
+    if (sound.works) return "";
+    if (!sound.connected)
+      return "Компьютер не видит наушники. Подключи их и проверь звук ещё раз.";
+    if (sound.muted)
+      return "В программе для встреч звук выключен. Включи звук встречи.";
+    if (!s.volume)
+      return "Громкость на нуле. Сдвинь ползунок вправо, чтобы слышать коллег.";
+    return (
+      sound.signal +
+      ". В наушниках всё ещё тихо. Громкость не меняет то, куда идёт звук. Выбери «Наушники» и нажми «Проверить звук»."
+    );
+  }
   if (t.key === "printQueue") return printIssue(day, s);
   if (
     day.id === 75 &&
@@ -193,7 +205,7 @@ export function blockage(day: Day, s: State, i = s.selected): string {
     /клавиатур|набрать|ввести/iu.test(t.message + " " + t.check) &&
     !pc.devices.keyboard
   )
-    return "Клавиатура отключена.";
+    return "Клавиатура отключена. Открой «Рабочее место» → «Устройства» и подключи клавиатуру.";
   if (day.id === 38 && !s.pc[0].processes.portal)
     return "На соседнем ПК остановлен браузер. Запусти его и повтори сравнение.";
   if (day.id === 38 && !s.pc[0].devices.network)
@@ -309,15 +321,20 @@ export function apply(day: Day, state: State, action: Action): State {
   };
   const change = (text: string) => {
     reset(a);
+    if (day.id === 4) delete a.trial;
     appendChange(a.changes, text);
     appendChange(s.log, t.person + " · " + text);
     a.feedback =
       text +
       ". " +
       (t.key === "audio"
-        ? audioState(day, s).signal + "."
+        ? audioState(day, s).signal +
+          ". " +
+          (ready(day, s)
+            ? "Нажми «Проверить звук»."
+            : "Проверь, куда идёт звук и включены ли наушники.")
         : ready(day, s)
-          ? "Проверь результат вместе с сотрудником."
+          ? "Теперь нажми «" + t.check + "», чтобы проверить результат."
           : blockage(day, s));
   };
   if (action.type === "select" && s.tasks[action.number]) {
@@ -468,6 +485,41 @@ export function apply(day: Day, state: State, action: Action): State {
       );
       break;
     }
+    case "trial": {
+      if (!a.seen || a.verified || a.closed) break;
+      if (day.id === 2 && action.value === "sun") {
+        a.feedback = ready(day, s)
+          ? "Мышь работает, но Анна просила горы. Нажми на картинку с горами."
+          : t.failure;
+      } else if (day.id === 4) {
+        const key = action.value;
+        if (!station(day, s).devices.keyboard) a.feedback = blockage(day, s);
+        else if (key === "clear") {
+          delete a.trial;
+          a.feedback = "Клетка пустая. Попробуй набрать 812.";
+        } else if (/^[0-9]$/.test(key)) {
+          if (a.value !== t.target) {
+            a.trial = key === "8" && a.value === t.initial ? "up" : undefined;
+            a.feedback =
+              a.trial === "up"
+                ? "Вместо цифры 8 рамка ушла вверх. Нажми Num Lock, чтобы переключить клавиши на ввод цифр."
+                : t.failure;
+          } else {
+            a.trial = ((a.trial ?? "") + key).slice(0, 3);
+            a.feedback =
+              a.trial === "812"
+                ? "В клетке 812. Нажми «Проверить сумму 812», чтобы проверить результат."
+                : "В клетке: " +
+                  a.trial +
+                  ". " +
+                  ("812".startsWith(a.trial)
+                    ? "Продолжай набирать 812."
+                    : "Нужна сумма 812. Нажми «Стереть» и попробуй снова.");
+          }
+        }
+      }
+      break;
+    }
     case "verify": {
       if (a.closed || a.verified) return state;
       a.tested = true;
@@ -475,6 +527,9 @@ export function apply(day: Day, state: State, action: Action): State {
       const missing = t.requires?.find((n) => !s.tasks[n].verified);
       const issue =
         blockage(day, s) ||
+        (day.id === 4 && a.trial !== "812"
+          ? "В клетке не 812. Нажми «Стереть», затем 8, 1 и 2."
+          : "") ||
         (missing !== undefined
           ? "Сначала подтверди результат по заявке: " +
             day.tasks[missing].check +
@@ -483,7 +538,11 @@ export function apply(day: Day, state: State, action: Action): State {
       a.verified = !issue && operationAllowed(day, s);
       a.feedback =
         issue ||
-        (a.verified ? t.success : "Сначала собери результаты диагностики.");
+        (a.verified
+          ? t.success
+          : !a.seen
+            ? "Сначала нажми «" + brief(t).probe + "»."
+            : "Сначала нажми «" + compareLabel(day, i) + "».");
       add([...diagnosis(day, s), t.check + ": " + a.feedback]);
       log(t.check + " — " + a.feedback);
       break;

@@ -1,7 +1,9 @@
+import { FirstTools } from "./FirstTools";
+import { step } from "./steps";
 import { Workspace } from "./Workspace";
 import { Printer } from "./Printer";
 import { compactChanges, draft } from "../engine/report";
-import { useState, lazy, Suspense } from "react";
+import { useState, lazy, Suspense, useEffect, useRef } from "react";
 import {
   Headphones,
   Volume2,
@@ -37,7 +39,6 @@ import { Portrait } from "./Portrait";
 import {
   answers,
   questions,
-  ready,
   hintLabels,
   reason,
   solution,
@@ -163,6 +164,7 @@ function Desk({
     desk = deskFor(day, s.selected);
   const icon = t.key === "audio" ? Volume2 : icons[t.tool] || Monitor;
   const Icon = icon;
+  const label = day.id === 2 ? "Мышь" : day.id === 4 ? "Цифры" : subject(t);
   return (
     <section className="desktop">
       <Workspace
@@ -171,9 +173,12 @@ function Desk({
         pc={station(day, s)}
         silent={t.key === "audio" && (!s.volume || !a.appSound)}
       >
-        <button onClick={() => send({ type: "inspect" })}>
+        <button
+          className="taskShortcut"
+          onClick={() => send({ type: "inspect" })}
+        >
           <Icon />
-          {subject(t)}
+          {label}
         </button>
         <button onClick={() => openPC(0)}>
           <AppWindow />
@@ -192,7 +197,9 @@ function Desk({
       </Workspace>
       <div className="bench">
         <div>
-          <h2>{day.code ? "Работа с программой" : day.title}</h2>
+          <h2>
+            {t.person.split(" ")[0]} · {pcLabel(desk)}
+          </h2>
           <p>{brief(t).goal}</p>
         </div>
         <button className="primary" onClick={() => send({ type: "inspect" })}>
@@ -285,7 +292,8 @@ function Sound({ day, s, send, term }: Props) {
           <BookOpen size={16} />
         </button>
         <p className="explain">
-          Куда компьютер отправляет звук. Громкость меняет только силу сигнала.
+          Выбери, откуда будет слышен голос коллег. Громкость меняет только то,
+          насколько громко они звучат.
         </p>
       </div>
       <div className="devices">
@@ -317,9 +325,11 @@ function Sound({ day, s, send, term }: Props) {
     </>
   );
 }
-function Operations({ day, s, send }: Props) {
+function Operations({ day, s, send, term }: Props) {
   const t = day.tasks[s.selected],
     a = s.tasks[s.selected];
+  if (day.id === 2 || day.id === 4)
+    return <FirstTools day={day} s={s} send={send} term={term} />;
   const options = t.options.slice().sort((x, y) => x.localeCompare(y, "ru"));
 
   return (
@@ -373,6 +383,23 @@ export function Work(
     audio = t.key === "audio",
     b = brief(t);
   const allowed = operationAllowed(day, s);
+  const feedback = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const node = feedback.current;
+    if (
+      !node ||
+      !a.feedback ||
+      a.verified ||
+      day.id > 15 ||
+      window.innerWidth > 960
+    )
+      return;
+    const nav = document.querySelector(".mobile");
+    const limit = nav?.getBoundingClientRect().top || window.innerHeight;
+    const box = node.getBoundingClientRect();
+    if (box.bottom > limit || box.top < 0)
+      node.scrollIntoView({ block: "center" });
+  }, [a.feedback, a.verified, day.id]);
   const Icon = audio ? Volume2 : icons[t.tool] || Settings2;
   if (t.key === "printQueue" && a.seen) return <Printer {...props} />;
   if (!a.seen) return <Desk {...props} />;
@@ -389,7 +416,15 @@ export function Work(
             <ArrowLeft />
           </button>
           <div>
-            <h2>{audio ? "Настройки звука" : t.tool}</h2>
+            <h2>
+              {audio
+                ? "Настройки звука"
+                : day.id === 2
+                  ? "Мышь Анны"
+                  : day.id === 4
+                    ? "Цифры на клавиатуре"
+                    : t.field}
+            </h2>
             <small>
               {pcLabel(deskFor(day, i))} · {t.person}
             </small>
@@ -397,13 +432,21 @@ export function Work(
         </div>
         <button className="ghost small" onClick={term}>
           <BookOpen size={16} />
-          {t.term}
+          {day.id <= 15 ? "Что это?" : "Что такое «" + t.term + "»?"}
         </button>
       </div>
       <div className="objective">
         <Icon size={20} />
-        {b.goal}
+        <div>
+          <b>Задача</b> {b.goal}
+        </div>
       </div>
+      {!a.verified && !a.closed && !a.feedback && (
+        <div className="nextStep">
+          <b>Что делать сейчас</b>
+          <p>{step(day, s)}</p>
+        </div>
+      )}
       {day.code ? (
         <Suspense fallback="Открываю редактор…">
           <Editor day={day} s={s} send={send} />
@@ -414,34 +457,36 @@ export function Work(
             <Sound {...props} />
           ) : (
             <>
-              <div className="instrumentReadout">
-                <div className="row">
-                  <Radio size={18} />
-                  <strong>{b.probe}</strong>
+              {day.id !== 2 && day.id !== 4 && (
+                <div className="instrumentReadout">
+                  <div className="row">
+                    <Radio size={18} />
+                    <strong>Что выяснили</strong>
+                  </div>
+                  {day.id !== 38 && (
+                    <p>
+                      <b>До изменений: </b>
+                      {t.evidence}
+                    </p>
+                  )}
+                  {diagnosis(day, s).map((line, n) => (
+                    <p key={n}>{line}</p>
+                  ))}
+                  {t.key === "restore" && (
+                    <p>
+                      {s.backup
+                        ? "Доступна ежедневная копия из смены 100."
+                        : "Доступна архивная копия."}
+                    </p>
+                  )}
+                  {t.tool === "Сеть" && (
+                    <button onClick={() => openTab(2)}>
+                      <Network size={17} />
+                      Открыть схему сети
+                    </button>
+                  )}
                 </div>
-                {day.id !== 38 && (
-                  <p>
-                    <b>До изменений: </b>
-                    {t.evidence}
-                  </p>
-                )}
-                {diagnosis(day, s).map((line, n) => (
-                  <p key={n}>{line}</p>
-                ))}
-                {t.key === "restore" && (
-                  <p>
-                    {s.backup
-                      ? "Доступна ежедневная копия из смены 100."
-                      : "Доступна архивная копия."}
-                  </p>
-                )}
-                {t.tool === "Сеть" && (
-                  <button onClick={() => openTab(2)}>
-                    <Network size={17} />
-                    Открыть схему сети
-                  </button>
-                )}
-              </div>
+              )}{" "}
               {(day.id === 75 || day.id >= 91) && <DataView day={day} s={s} />}
               {!allowed ? (
                 <button
@@ -459,15 +504,29 @@ export function Work(
         </>
       )}
       {a.feedback && (
-        <p className={a.verified ? "ok readback" : "readback"} role="status">
+        <p
+          ref={feedback}
+          className={a.verified ? "ok readback" : "readback"}
+          role="status"
+        >
+          <b>
+            {a.verified
+              ? "Всё работает. "
+              : a.tested
+                ? "Пока не получилось. "
+                : ""}
+          </b>
           {a.feedback}
         </p>
       )}
-      {(allowed || audio) && (
+      {day.id !== 2 && (allowed || audio) && (
         <div className="workfoot">
           <button
             className="primary"
-            disabled={a.verified}
+            disabled={
+              a.verified ||
+              (day.id === 4 && a.value === t.target && a.trial !== "812")
+            }
             onClick={() => send({ type: "verify" })}
           >
             <AudioLines size={18} />
@@ -479,7 +538,13 @@ export function Work(
               Проверено
             </span>
           ) : (
-            <small>{b.proof}</small>
+            !a.feedback && (
+              <small>
+                {day.id === 4 && a.value === t.target && a.trial !== "812"
+                  ? "Сначала набери 812 на клавишах выше."
+                  : b.proof}
+              </small>
+            )
           )}
         </div>
       )}
@@ -512,17 +577,7 @@ export function Details({
 
   const data = !!day.code || !!b.example;
   const desk = pcLabel(deskFor(day, i));
-  const next = a.closed
-    ? "Заявка закрыта"
-    : a.verified
-      ? "Отчёт готов. Закрой заявку или добавь свой комментарий."
-      : !a.seen
-        ? "Начни с рабочего места сотрудника."
-        : !operationAllowed(day, s)
-          ? "Сравни результаты проверок."
-          : ready(day, s)
-            ? "Попроси сотрудника повторить действие."
-            : "Проверь, что изменилось после настройки.";
+  const next = step(day, s);
   return (
     <>
       <div className="subtabs">
@@ -552,17 +607,17 @@ export function Details({
         )}
         {a.verified && !a.closed && (
           <>
+            <button className="primary" onClick={finish}>
+              Закрыть заявку
+              <Check size={18} />
+            </button>
             <div className="draft">
-              <h3>Отчёт готов</h3>
+              <h3>Что случилось и как исправили</h3>
               <p>
                 {reason(day, s, i)} {solution(day, s, i)}
               </p>
               <p>{summary.changes}</p>
             </div>
-            <button className="primary" onClick={finish}>
-              Закрыть заявку
-              <Check size={18} />
-            </button>
             <label htmlFor="note">
               {day.code ? "Как работает программа" : "Причина и решение"}{" "}
               <small>Необязательно</small>
@@ -588,11 +643,11 @@ export function Details({
               </div>
             </div>
             <div className="message">
-              {data && <h3>Что дано</h3>}
+              <h3>{data ? "Что дано" : "Что случилось"}</h3>
               {t.message}
             </div>
             <div className="objectiveText">
-              <h3>{data ? "Что нужно получить" : "Задача"}</h3>
+              <h3>{data ? "Что нужно получить" : "Что нужно сделать"}</h3>
               <p>{b.goal}</p>
             </div>
             {b.example && (
@@ -601,16 +656,24 @@ export function Details({
                 <pre>{b.example}</pre>
               </div>
             )}
-            <div>
-              <h3>Как проверить</h3>
-              <p>{b.proof}</p>
-            </div>
             <div className="ticketActions">
+              {!a.verified && !a.closed && (
+                <div className="startHere">
+                  <b>{a.seen ? "Продолжить работу" : "С чего начать"}</b>
+                  <span>
+                    {a.seen ? next : "На компьютере нажми «" + b.probe + "»."}
+                  </span>
+                </div>
+              )}
               <button className="primary" onClick={open}>
                 <Monitor size={17} />
                 {"Открыть " + desk}
                 <ArrowRight size={16} />
               </button>
+              <div className="proofText">
+                <h3>Как проверить</h3>
+                <p>{b.proof}</p>
+              </div>
               <button className="office-link" onClick={office}>
                 <img
                   alt=""
@@ -679,14 +742,8 @@ export function Details({
             )}
             {a.seen && !a.verified && !a.closed && (
               <div className="next-check">
-                <h3>Что проверить дальше</h3>
-                <p>
-                  {!operationAllowed(day, s)
-                    ? compareLabel(day, i)
-                    : ready(day, s)
-                      ? t.check
-                      : brief(t).question}
-                </p>
+                <h3>Что делать дальше</h3>
+                <p>{next}</p>
               </div>
             )}
             {a.seen && (
@@ -739,8 +796,11 @@ export function Details({
             <span>{a.feedback}</span>
           </div>
         )}
-        {!a.verified && !a.closed && a.seen && tab !== 1 && ready(day, s) && (
-          <small>Нажми «{t.check}».</small>
+        {!a.verified && !a.closed && a.seen && tab === 1 && (
+          <button className="primary" onClick={open}>
+            Вернуться к {desk}
+            <ArrowRight size={16} />
+          </button>
         )}
         {tab !== 0 && (
           <button className="office-link" onClick={office}>
