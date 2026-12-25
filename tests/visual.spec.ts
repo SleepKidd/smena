@@ -43,14 +43,20 @@ test("Увеличенный текст, светлая тема и отключ
   await button(page, "Посмотреть настройки звука").tap();
   await expect(page.getByLabel("Громкость")).toBeVisible();
   await fits(page);
-  for (const width of [721, 768, 780, 850, 851]) {
+  for (const width of [
+    320, 360, 721, 768, 780, 850, 851, 960, 961, 1024, 1150, 1200, 1201,
+  ]) {
     await page.setViewportSize({ width, height: 820 });
     await fits(page);
     const header = await page.locator("header").evaluate((el) => {
       const area = el.getBoundingClientRect();
       return Array.from(el.querySelectorAll("button")).every((button) => {
         const rect = button.getBoundingClientRect();
-        return rect.left >= area.left && rect.right <= area.right;
+        return (
+          rect.left >= area.left &&
+          rect.right <= area.right &&
+          button.scrollWidth <= button.clientWidth + 1
+        );
       });
     });
     expect(header, "Навигация на ширине " + width).toBe(true);
