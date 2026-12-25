@@ -1,11 +1,11 @@
-import {deskFor} from "./desks";
+import { deskFor } from "./desks";
 import type { Day } from "./types";
 import type { State } from "./sim";
 export type Link = { label: string; status: string; ok: boolean };
 export function netState(d: Day, s: State) {
-  const ticket=s.tasks[s.selected];
-  const pc=s.pc[deskFor(d,s.selected)];
-  const adapter=pc.devices.network;
+  const ticket = s.tasks[s.selected];
+  const pc = s.pc[deskFor(d, s.selected)];
+  const adapter = pc.devices.network;
   const v = ticket.value;
   const chapter = d.id >= 31 && d.id <= 45;
   const id = chapter ? d.id : 0;

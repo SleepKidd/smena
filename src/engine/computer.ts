@@ -104,7 +104,7 @@ export function intact(pc: Station): boolean {
       f.content === original,
   );
 }
-export function pcHealthy(s: State, desk=0): boolean {
+export function pcHealthy(s: State, desk = 0): boolean {
   const pc = s.pc?.[desk];
   if (!pc) return true;
   return (

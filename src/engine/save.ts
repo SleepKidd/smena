@@ -1,4 +1,4 @@
-import {printSchema,migratePrint} from "./printing";
+import { printSchema, migratePrint } from "./printing";
 import { initialPC, pcSchema } from "./computer";
 import { complete, ready } from "./sim";
 import { openDB } from "idb";
@@ -18,11 +18,19 @@ const ticket = z.object({
   output: z.string(),
   code: z.string(),
   input: z.string(),
-  compared:z.boolean(),facts:list,changes:list,feedback:z.string(),autoDNS:z.boolean(),appSound:z.boolean(),tested:z.boolean(),before:list,
+  compared: z.boolean(),
+  facts: list,
+  changes: list,
+  feedback: z.string(),
+  autoDNS: z.boolean(),
+  appSound: z.boolean(),
+  tested: z.boolean(),
+  before: list,
 });
 const state = z
   .object({
-    pc: pcSchema, printing:printSchema.optional(),
+    pc: pcSchema,
+    printing: printSchema.optional(),
     id: z.int().min(1).max(150),
     selected: z.int().nonnegative(),
     tasks: z.array(ticket).min(1),
@@ -32,10 +40,14 @@ const state = z
     log: list,
     backup: z.boolean(),
     visited: list,
-    screen:z.int().min(0).max(6).optional(),desk:z.int().min(0).max(15).optional(),
-    variant:z.enum(["meeting","device"]).optional(),
+    screen: z.int().min(0).max(6).optional(),
+    desk: z.int().min(0).max(15).optional(),
+    variant: z.enum(["meeting", "device"]).optional(),
   })
-  .refine((s) => s.selected < s.tasks.length && (s.desk===undefined||!!s.pc[s.desk]));
+  .refine(
+    (s) =>
+      s.selected < s.tasks.length && (s.desk === undefined || !!s.pc[s.desk]),
+  );
 const schema = z.object({
   version: z.literal(4),
   current: state,
@@ -52,11 +64,25 @@ export const fresh = (s: State): Save => ({
 export function parse(raw: unknown) {
   const old = raw as { version?: number; current?: State; history?: State[] };
   const upgrade = (s?: State) =>
-    s ? {
-      ...s, visited:s.visited??[], pc:s.pc??initialPC(s),
-      tasks:s.tasks?.map(a=>({...a,compared:a.verified,seen:a.seen||a.verified,
-        facts:[],before:[],changes:[],feedback:"",autoDNS:false,appSound:true,tested:a.verified}))
-    }:undefined;
+    s
+      ? {
+          ...s,
+          visited: s.visited ?? [],
+          pc: s.pc ?? initialPC(s),
+          tasks: s.tasks?.map((a) => ({
+            ...a,
+            compared: a.verified,
+            seen: a.seen || a.verified,
+            facts: [],
+            before: [],
+            changes: [],
+            feedback: "",
+            autoDNS: false,
+            appSound: true,
+            tested: a.verified,
+          })),
+        }
+      : undefined;
   const legacy = old as Save;
   const data =
     old?.version === 1 || old?.version === 2 || old?.version === 3
@@ -69,15 +95,22 @@ export function parse(raw: unknown) {
           checkpoint: upgrade(legacy.checkpoint),
         }
       : raw;
-  const result=schema.parse(data);
-  if(old?.version!==4){
-   for(const s of [result.current,...result.history,result.replay,result.checkpoint]){
-    if(!s)continue;
-    const pcs=initialPC(s);
-    for(const [id,pc] of Object.entries(pcs))s.pc[+id]??=pc;
-    if(s.id===14)migratePrint(s);
-    if(s.id===1){s.pc[2].devices.headphones=s.pc[0].devices.headphones;}
-   }
+  const result = schema.parse(data);
+  if (old?.version !== 4) {
+    for (const s of [
+      result.current,
+      ...result.history,
+      result.replay,
+      result.checkpoint,
+    ]) {
+      if (!s) continue;
+      const pcs = initialPC(s);
+      for (const [id, pc] of Object.entries(pcs)) s.pc[+id] ??= pc;
+      if (s.id === 14) migratePrint(s);
+      if (s.id === 1) {
+        s.pc[2].devices.headphones = s.pc[0].devices.headphones;
+      }
+    }
   }
   return result;
 }
@@ -98,14 +131,16 @@ export function validate(data: Save, days: Day[]) {
     const d = days.find((d) => d.id === s.id);
     if (
       !d ||
-      s.tasks.length !== d.tasks.length || (s.id===14&&!s.printing) ||
-      Object.keys(initialPC(s)).some(n=>!s.pc[+n]) ||
-      (s.variant && (s.id!==1||s!==replay&&s!==checkpoint)) ||
+      s.tasks.length !== d.tasks.length ||
+      (s.id === 14 && !s.printing) ||
+      Object.keys(initialPC(s)).some((n) => !s.pc[+n]) ||
+      (s.variant && (s.id !== 1 || (s !== replay && s !== checkpoint))) ||
       (history.includes(s) && !complete(d, s)) ||
       s.tasks.some(
         (a, i) =>
           !d.tasks[i].options.includes(a.value) ||
-          (a.autoDNS && d.id!==38) || (a.compared && !a.seen) ||
+          (a.autoDNS && d.id !== 38) ||
+          (a.compared && !a.seen) ||
           (a.closed && !a.verified) ||
           (a.verified && !ready(d, s, i)),
       )

@@ -47,7 +47,12 @@ export function deskFor(day: Day, index: number): number {
   let result = 0;
   for (const t of day.tasks.slice(0, index + 1)) {
     const base = day.id >= 136 && t.office === 2 ? 8 : 0;
-    const slot = t.person==="Вера Фомина" && day.id>=57 ? 6 : t.person==="Кира Наумова" && day.id>=117 ? 2 : seat(t.person, limit);
+    const slot =
+      t.person === "Вера Фомина" && day.id >= 57
+        ? 6
+        : t.person === "Кира Наумова" && day.id >= 117
+          ? 2
+          : seat(t.person, limit);
     for (let i = 0; i < limit; i++) {
       result = base + ((slot + i) % limit);
       if (!seats.has(result) || seats.get(result) === t.person) break;
@@ -77,8 +82,8 @@ export function officeStaff(
         ]
       : firstTeam.slice(0, amount);
   if (office === 1 && day >= 46) names[7] = "Семён Рогов";
-  if (office === 1 && day >= 57) [names[1],names[6]]=[names[6],names[1]];
-  if (office === 2 && day >= 117) [names[2],names[5]]=[names[5],names[2]];
+  if (office === 1 && day >= 57) [names[1], names[6]] = [names[6], names[1]];
+  if (office === 2 && day >= 117) [names[2], names[5]] = [names[5], names[2]];
   const tasks = new Map<number, Task>();
   if (data) {
     data.tasks.forEach((task, index) => {

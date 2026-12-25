@@ -56,9 +56,13 @@ export function day(
     title,
     goal,
     news,
-    tasks: tasks.map((t, i) =>
-      ({ ...t, ...(dependencies?.[i]?.length ? { requires: dependencies[i] } : {}), ...(t.person==="Кира Наумова"&&id>=117 ? {role:"Менеджер отдела продаж"} : {}) }),
-    ),
+    tasks: tasks.map((t, i) => ({
+      ...t,
+      ...(dependencies?.[i]?.length ? { requires: dependencies[i] } : {}),
+      ...(t.person === "Кира Наумова" && id >= 117
+        ? { role: "Менеджер отдела продаж" }
+        : {}),
+    })),
   };
 }
 type Details = {
