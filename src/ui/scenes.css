@@ -389,8 +389,28 @@
 .scene {
   position: relative;
   aspect-ratio: 1672/941;
-  background: #0b1c2a url("/art/workstation.webp") center/cover no-repeat;
+  background: #0b1c2a;
   overflow: hidden;
+}
+.deskBackdrop {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.scene:not([data-art="workstation"]) .monitorArt {
+  inset-block: 7.5% 33.8%;
+}
+.scene:is(
+    [data-art="delivery"],
+    [data-art="flowers"],
+    [data-art="studio"],
+    [data-art="travel"]
+  )
+  .monitorArt {
+  inset-block: 7.5% 31.2%;
 }
 .monitorArt {
   position: absolute;
@@ -740,5 +760,92 @@
   }
   .app .layout .office-shortcuts button {
     min-height: 40px;
+  }
+}
+
+@container (min-width: 601px) {
+  .scene:is(
+      [data-art="delivery"],
+      [data-art="flowers"],
+      [data-art="studio"],
+      [data-art="travel"]
+    )
+    .monitorArt {
+    inset-inline: 19.3%;
+  }
+}
+@container (max-width: 600px) {
+  .scene:is(
+      [data-art="delivery"],
+      [data-art="flowers"],
+      [data-art="studio"],
+      [data-art="travel"]
+    )
+    .monitorArt {
+    width: min(96%, calc(1.09 * clamp(15.7rem, 61cqw, 22rem)));
+  }
+  .scene[data-failed="true"] .monitorArt {
+    width: 94%;
+  }
+}
+.scene[data-failed="true"] .monitorArt {
+  inset-inline: 3%;
+  width: 94%;
+}
+.pcTools {
+  flex-wrap: wrap;
+}
+.pcCompare {
+  display: grid;
+  gap: 1rem;
+  font-size: 0.94rem;
+  min-width: 0;
+}
+.pcCompare p {
+  margin: 0;
+  color: var(--muted);
+}
+.pcCompare .ok {
+  color: var(--green);
+}
+.pcCompare table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.pcCompare :is(th, td) {
+  text-align: left;
+  padding: 0.8rem 0.6rem;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.pcCompare thead th {
+  color: var(--accent);
+  background: var(--soft);
+}
+.pcCompare thead small {
+  display: block;
+  color: var(--text);
+  font-weight: 500;
+  margin-top: 0.22rem;
+}
+.pcCompare tbody th {
+  font-weight: 650;
+}
+.pcCompare tbody tr[data-different="true"] {
+  background: color-mix(in srgb, var(--amber) 9%, var(--panel));
+}
+.pcCompare tbody small {
+  display: block;
+  color: var(--amber);
+  font-size: 0.85em;
+}
+@media (max-width: 570px) {
+  .pcCompare :is(th, td) {
+    padding: 0.63rem 0.3rem;
+  }
+  .pcCompare {
+    gap: 0.65rem;
+    font-size: 0.85rem;
   }
 }

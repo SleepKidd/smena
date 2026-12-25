@@ -14,6 +14,7 @@ import {
   type ComputerState,
   type PcAction,
 } from "./computer";
+import { comparisonFact } from "./comparePC";
 import { deskFor } from "./desks";
 import { netState } from "./network";
 import { dataCheck, preview } from "./data";
@@ -73,16 +74,19 @@ export type State = {
   visited: string[];
   variant?: Variant;
   screen?: number;
+  panel?: number;
   desk?: number;
   printing?: PrintState;
 };
 export type Action =
   | PrintAction
   | PcAction
+  | { type: "comparePC"; desk: number }
   | {
       type: "select" | "ask" | "volume" | "screen";
       number: number;
       desk?: number;
+      panel?: number;
     }
   | { type: "change" | "note" | "input" | "code" | "visit"; value: string }
   | { type: "close"; useDraft?: boolean }
@@ -190,6 +194,8 @@ export function blockage(day: Day, s: State, i = s.selected): string {
     !pc.devices.keyboard
   )
     return "Клавиатура отключена.";
+  if (day.id === 38 && !s.pc[0].processes.portal)
+    return "На соседнем ПК остановлен браузер. Запусти его и повтори сравнение.";
   if (day.id === 38 && !s.pc[0].devices.network)
     return "Соседний ПК потерял связь. Включи его адаптер и повтори сравнение.";
   if (t.tool === "Сеть") {
@@ -317,14 +323,42 @@ export function apply(day: Day, state: State, action: Action): State {
   if (action.type === "select" && s.tasks[action.number]) {
     s.selected = action.number;
     s.screen = 1;
+    delete s.panel;
     s.desk = deskFor(day, s.selected);
     return s;
   }
   switch (action.type) {
     case "screen":
       s.screen = action.number;
+      if (s.screen === 5 && action.panel !== undefined) s.panel = action.panel;
+      else delete s.panel;
       s.desk = action.desk ?? deskFor(day, s.selected);
       break;
+    case "comparePC": {
+      if (a.closed) break;
+      const fact = comparisonFact(day, s, action.desk);
+      if (fact && !a.facts.includes(fact)) {
+        add([fact]);
+        log(fact);
+        // Проверка Веры и Анны с соседнего ПК даёт те же данные, что и штатное сравнение.
+        if (
+          day.id === 38 &&
+          action.desk === 0 &&
+          s.pc[0].devices.network &&
+          s.pc[0].processes.portal &&
+          s.site
+        ) {
+          if (!a.seen) {
+            a.seen = true;
+            a.before = firstSnapshot(day, s);
+            add(a.before);
+          }
+          a.compared = true;
+          add(comparison(day, s));
+        }
+      }
+      break;
+    }
     case "print":
       applyPrint(day, s, action);
       break;

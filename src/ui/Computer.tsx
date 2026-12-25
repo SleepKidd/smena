@@ -1,3 +1,5 @@
+import { Workspace } from "./Workspace";
+import { ComparePC } from "./ComparePC";
 import { pcLabel } from "../engine/investigation";
 import { deskFor, officeStaff } from "../engine/desks";
 import { useState } from "react";
@@ -38,7 +40,8 @@ type Props = {
   s: State;
   send: (a: Action) => void;
   desk: number;
-  initial?: number;
+  panel?: number;
+  setPanel: (panel?: number) => void;
 };
 
 function Files({
@@ -251,8 +254,14 @@ function Files({
   );
 }
 
-function Desktop({ day, s, send, desk, initial }: Props) {
-  const [section, setSection] = useState(initial ?? 0);
+export function Computer({
+  day,
+  s,
+  send,
+  desk,
+  panel: section,
+  setPanel,
+}: Props) {
   const pc = s.pc[desk];
   if (!pc)
     return (
@@ -260,9 +269,64 @@ function Desktop({ day, s, send, desk, initial }: Props) {
         <p>Это место пока не подключено к офису.</p>
       </section>
     );
+  const active = deskFor(day, s.selected);
+  const name = officeStaff(
+    day.id,
+    desk >= 8 ? 2 : 1,
+    day.tasks[s.selected].person,
+    day,
+  )[desk % 8].name;
+  const shortcuts = sections.map(([title, Icon], i) =>
+    day.id < 3 && i === 1 ? null : (
+      <button
+        key={title}
+        aria-pressed={section === undefined ? undefined : i === section}
+        onClick={() => setPanel(i)}
+      >
+        <Icon />
+        {title}
+      </button>
+    ),
+  );
+  const compare = desk !== active && (
+    <button className="primary" onClick={() => setPanel(4)}>
+      Сравнить с {pcLabel(active)}
+      {Math.floor(desk / 8) !== Math.floor(active / 8)
+        ? " · " + (active >= 8 ? "Север" : "Вектор")
+        : ""}
+    </button>
+  );
+  if (section === undefined)
+    return (
+      <section className="desktop">
+        <Workspace desk={desk} name={name} pc={pc}>
+          {shortcuts}
+        </Workspace>
+        <div className="bench">
+          <div>
+            <h2>
+              {pcLabel(desk)} · {name}
+            </h2>
+            <p>Открой раздел или сравни настройки с компьютером из заявки.</p>
+          </div>
+          {compare}
+        </div>
+      </section>
+    );
+  if (section === 4)
+    return (
+      <section className="work">
+        <ComparePC
+          day={day}
+          s={s}
+          desk={desk}
+          send={send}
+          back={() => setPanel()}
+        />
+      </section>
+    );
   const net = pc.devices.network;
-  const connected =
-    desk === deskFor(day, s.selected) ? online(day, s) : net && s.site;
+  const connected = desk === active ? online(day, s) : net && s.site;
   const isHealthy = pcHealthy(s, desk) && net && connected;
   const switches = (Object.keys(programs) as Program[]).map((program, i) => {
     const running = pc.processes[program];
@@ -295,7 +359,7 @@ function Desktop({ day, s, send, desk, initial }: Props) {
         </div>
         <div className="row">
           {program === "notes" && running && section === 0 && (
-            <button onClick={() => setSection(1)}>Открыть</button>
+            <button onClick={() => setPanel(1)}>Открыть</button>
           )}
           <button
             onClick={() =>
@@ -325,16 +389,7 @@ function Desktop({ day, s, send, desk, initial }: Props) {
             <h2>
               {pcLabel(desk)} · {desk >= 8 ? "Север" : "Вектор"}
             </h2>
-            <small>
-              {
-                officeStaff(
-                  day.id,
-                  desk >= 8 ? 2 : 1,
-                  day.tasks[s.selected].person,
-                  day,
-                )[desk % 8]?.name
-              }
-            </small>
+            <small>{name}</small>
           </div>
         </div>
         <span className={isHealthy ? "ok" : "warn"}>
@@ -342,19 +397,14 @@ function Desktop({ day, s, send, desk, initial }: Props) {
           {isHealthy ? "Готов к работе" : "Проверь настройки"}
         </span>
       </div>
-      <div className="row">
-        {sections.map(([title, Icon], i) =>
-          day.id < 3 && i === 1 ? null : (
-            <button
-              key={title}
-              aria-pressed={i === section}
-              onClick={() => setSection(i)}
-            >
-              <Icon />
-              {title}
-            </button>
-          ),
+      <div className="row pcTools">
+        {desk !== active && (
+          <button onClick={() => setPanel()}>
+            <Monitor />
+            Рабочий стол
+          </button>
         )}
+        {shortcuts}
       </div>
       {section === 1 ? (
         <Files pc={pc} desk={desk} send={send} />
@@ -378,6 +428,7 @@ function Desktop({ day, s, send, desk, initial }: Props) {
       ) : (
         switches
       )}
+      {compare}
       {!intact(pc) && (
         <div className="between">
           <span className="warn">Повреждён или перемещён план смены.</span>
@@ -388,8 +439,4 @@ function Desktop({ day, s, send, desk, initial }: Props) {
       )}
     </section>
   );
-}
-
-export function Computer(props: Props) {
-  return <Desktop key={props.desk + "-" + props.initial} {...props} />;
 }

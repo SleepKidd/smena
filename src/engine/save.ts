@@ -41,6 +41,7 @@ const state = z
     log: list,
     backup: z.boolean(),
     visited: list,
+    panel: z.int().min(0).max(4).optional(),
     screen: z.int().min(0).max(6).optional(),
     desk: z.int().min(0).max(15).optional(),
     variant: z.enum(["meeting", "device"]).optional(),

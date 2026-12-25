@@ -1,13 +1,13 @@
 import { printFacts } from "./printing";
 import { deskFor } from "./desks";
-import { netState } from "./network";
+import { netState, officeDNS } from "./network";
 import { preview } from "./data";
 import { intact, printerReady } from "./computer";
 import type { Day, Task } from "./types";
 import type { State } from "./sim";
 
-export const pcLabel = (desk: number) =>
-  "ПК-" + String((desk % 8) + 1).padStart(2, "0");
+import { pcLabel } from "./comparePC";
+export { pcLabel };
 export const station = (d: Day, s: State, i = s.selected) =>
   s.pc[deskFor(d, i)];
 export function brief(t: Task) {
@@ -176,8 +176,16 @@ export function comparison(d: Day, s: State, i = s.selected) {
         (n.hasRoute && n.links[3].ok ? n.service : "нет ответа"),
       "Анна · " +
         pcLabel(peer) +
-        " · DNS 10.0.0.2 → " +
-        (other.devices.network ? "10.0.0.10" : "сетевая карта отключена"),
+        " · DNS " +
+        officeDNS +
+        " → " +
+        (!other.devices.network
+          ? "сетевая карта отключена"
+          : !other.processes.portal
+            ? "браузер остановлен"
+            : !s.site
+              ? "сайт недоступен"
+              : n.service),
     ];
   }
   if (d.id === 75) return d.tasks.map((_, j) => preview(d, s, j)!.title);

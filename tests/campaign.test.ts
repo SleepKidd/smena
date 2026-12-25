@@ -389,3 +389,74 @@ test("Настройки соседнего компьютера в смене 3
   });
   expect(complete(d, s)).toBe(false);
 });
+
+test("Сравнение ПК сохраняет снимок, не меняет устройства и не подменяет проверку", () => {
+  const d = days[0],
+    s = start(d);
+  const peer = 1;
+  const before = apply(d, s, {
+    type: "pc",
+    desk: peer,
+    op: "device",
+    device: "headphones",
+  });
+  const after = apply(d, before, { type: "comparePC", desk: peer });
+  expect(after.pc).toEqual(before.pc);
+  expect(after.tasks[0].facts).toEqual([
+    expect.stringContaining("Наушники: Есть / Нет"),
+  ]);
+  expect(after.tasks[0].verified).toBe(false);
+  expect(apply(d, after, { type: "comparePC", desk: peer })).toEqual(after);
+  expect(apply(d, after, { type: "comparePC", desk: deskFor(d, 0) })).toEqual(
+    after,
+  );
+  expect(apply(d, after, { type: "comparePC", desk: 99 })).toEqual(after);
+  const changed = apply(d, after, {
+    type: "pc",
+    desk: peer,
+    op: "device",
+    device: "headphones",
+  });
+  expect(changed.tasks[0].facts).toEqual(after.tasks[0].facts);
+});
+test("Смена 38: сравнение с Анной работает только при доступном портале у неё", () => {
+  const d = days[37],
+    s = start(d);
+  const offline = apply(d, s, {
+    type: "pc",
+    desk: 0,
+    op: "program",
+    program: "portal",
+    running: false,
+  });
+  const bad = apply(d, offline, { type: "comparePC", desk: 0 });
+  expect(bad.tasks[0].compared).toBe(false);
+  expect(bad.tasks[0].facts).toEqual([expect.stringContaining("Недоступен")]);
+  const compared = apply(d, s, { type: "comparePC", desk: 0 });
+  expect(compared.tasks[0].compared).toBe(true);
+  expect(compared.tasks[0].seen).toBe(true);
+  expect(compared.tasks[0].verified).toBe(false);
+  const enabled = apply(d, compared, { type: "autoDNS" });
+  const checked = apply(d, enabled, { type: "verify" });
+  expect(checked.tasks[0].verified).toBe(true);
+  const broken = apply(d, checked, {
+    type: "pc",
+    desk: 0,
+    op: "program",
+    program: "portal",
+    running: false,
+  });
+  expect(broken.tasks[0].verified).toBe(false);
+});
+test("Открытая вкладка ПК сохраняется и сбрасывается при переходе к заявке", () => {
+  const d = days[0],
+    s = start(d);
+  const open = apply(d, s, { type: "screen", number: 5, desk: 1, panel: 3 });
+  const restored = parse(JSON.parse(JSON.stringify(fresh(open)))).current;
+  expect(restored.panel).toBe(3);
+  expect(restored.desk).toBe(1);
+  expect(
+    apply(d, restored, { type: "select", number: 0 }).panel,
+  ).toBeUndefined();
+  expect(() => parse(fresh({ ...open, panel: 9 }))).toThrow();
+});
