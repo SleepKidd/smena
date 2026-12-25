@@ -621,8 +621,19 @@
   border-radius: 14px;
 }
 .app .office-photo button span {
-  font-size: 0.85rem;
+  font-size: clamp(12px, 4cqw, 0.85rem);
   box-shadow: 0 2px 6px #0006;
+}
+@container (max-width: 430px) {
+  .app .office-photo button span {
+    line-height: 1.15;
+    padding: 2px 4px;
+    gap: 2px;
+  }
+  .app .office-photo button span svg {
+    width: 1em;
+    height: 1em;
+  }
 }
 .app .office-photo button[aria-pressed="true"] {
   border-color: #96ebff;

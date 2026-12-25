@@ -107,3 +107,30 @@ test("Два офиса: на каждой площадке доступны в�
   await page.locator(".computer-gallery button").last().tap();
   await expect(page.locator(".center")).toContainText("ПК-08");
 });
+
+test("Увеличенный текст: метка заявки не перекрывает соседние ПК при повороте телефона", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await button(page, "Настройки").tap();
+  await page.getByLabel("Тема").selectOption("light");
+  await page.getByLabel("Размер текста").fill("21");
+  await button(page, "Закрыть").tap();
+  await button(page, "Начать игру").tap();
+  await button(page, "Пропустить знакомство").tap();
+  await button(page, "Офис").tap();
+  for (const [width, height] of [
+    [390, 844],
+    [844, 390],
+    [360, 800],
+    [740, 360],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await button(page, "Рабочее место 2").tap({ timeout: 5000 });
+    await expect(page.locator(".stationName")).toContainText("Вера Фомина");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    await button(page, "Офис").tap();
+  }
+});
