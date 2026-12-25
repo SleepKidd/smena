@@ -1,3 +1,5 @@
+import { move } from "./ui/motion";
+import "./ui/motion.css";
 import { milestones, nextShift } from "./engine/company";
 import { Menu, Mentor, type Guide } from "./ui/Menu";
 import { Printer } from "./ui/Printer";
@@ -243,7 +245,9 @@ function App() {
         !save ||
         !s ||
         (complete(day, s) && action.type !== "screen") ||
-        (action.type === "inspect" && s.tasks[s.selected].seen)
+        (action.type === "inspect" &&
+          !action.fromFiles &&
+          s.tasks[s.selected].seen)
       )
         return;
       const next = apply(day, s, action);
@@ -255,12 +259,17 @@ function App() {
           "site",
           "pc",
           "print",
+          "sheet",
           "autoDNS",
           "appSound",
           "audioDevice",
         ].includes(action.type)
       )
         setUndo((prev) => [...prev.slice(-19), s]);
+      if (action.type === "inspect" && action.fromFiles) {
+        setTab(0);
+        setMobile(1);
+      }
       if (action.type === "select") {
         setOffice(day.tasks[action.number]?.office ?? 1);
         setTab(1);
@@ -438,21 +447,41 @@ function App() {
     setOffice(n >= 8 ? 2 : 1);
     setTab(state.screen ?? 1);
     setDetail(0);
-    setMobile(state.screen && state.screen !== 1 ? 1 : 2);
+    setMobile(state.screen !== undefined && state.screen !== 1 ? 1 : 2);
     resetDetails((n) => n + 1);
     update({ ...save, [replay ? "replay" : "current"]: state });
   };
-  const props = { day, s, send, term: () => setPage("Термин") };
+  const props = {
+    day,
+    s,
+    send: (action: Action) => {
+      if (
+        action.type === "inspect" &&
+        (action.fromFiles || !s.tasks[s.selected].seen)
+      )
+        move(() => send(action));
+      else send(action);
+    },
+    term: () => setPage("Термин"),
+  };
   const activeDesk = deskFor(day, s.selected);
   const switchTab = (next: number, n = activeDesk, panel?: number) => {
-    setMoreTools(false);
-    setTab(next);
-    setDesk(n);
-    setLastDesk(n);
-    setOffice(n >= 8 ? 2 : 1);
-    setMobile(1);
-    send({ type: "screen", number: next, desk: n, panel });
-    if (window.innerWidth <= 960) window.scrollTo(0, 0);
+    const back =
+      next === 1 ||
+      (tab === 5 && next === 0) ||
+      (tab === 5 && panel === undefined);
+    const change = () => {
+      setMoreTools(false);
+      setTab(next);
+      setDesk(n);
+      setLastDesk(n);
+      setOffice(n >= 8 ? 2 : 1);
+      setMobile(1);
+      send({ type: "screen", number: next, desk: n, panel });
+      if (window.innerWidth <= 960) window.scrollTo(0, 0);
+    };
+    if (next === tab && n === desk && panel === s.panel) change();
+    else move(change, back);
   };
   const openDesk = (n = activeDesk) => {
     if (n === activeDesk) {
@@ -612,7 +641,7 @@ function App() {
           day={day}
           s={s}
           continuing={hasSave}
-          start={() => startGame()}
+          start={() => move(() => startGame())}
           open={go}
           guide={train}
         />
@@ -622,11 +651,13 @@ function App() {
             <button
               className="brand"
               title="Главное меню"
-              onClick={() => {
-                setMenu(true);
-                setPage(undefined);
-                updateGuide(0);
-              }}
+              onClick={() =>
+                move(() => {
+                  setMenu(true);
+                  setPage(undefined);
+                  updateGuide(0);
+                }, true)
+              }
             >
               <img src={import.meta.env.BASE_URL + "favicon.svg"} alt="" />
               Смена
@@ -775,7 +806,7 @@ function App() {
                   Скрыть инструменты
                 </button>
               )}
-              {tab !== 1 && (
+              {tab !== 1 && tab !== 5 && (
                 <div className={"context" + (tab === 0 ? " workContext" : "")}>
                   <button onClick={() => switchTab(1, lastDesk)}>
                     <MapIcon size={16} />К офису
@@ -853,7 +884,12 @@ function App() {
               )}
               {tab === 5 && (
                 <>
-                  <button onClick={() => openDesk()}>Вернуться к заявке</button>
+                  <div className="pc-return">
+                    <button onClick={() => openDesk()}>
+                      К рабочему месту {pcLabel(activeDesk)}
+                    </button>
+                    <button onClick={reveal}>Вернуться к заявке</button>
+                  </div>
                   <Computer
                     key={desk}
                     {...props}
@@ -899,6 +935,7 @@ function App() {
                 <Details
                   key={day.id + "-" + s.selected + "-" + resetKey}
                   {...props}
+                  select={select}
                   open={() => openDesk()}
                   office={() => switchTab(1, lastDesk)}
                   tab={detail}

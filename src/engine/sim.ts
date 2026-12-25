@@ -1,4 +1,14 @@
 import {
+  addDocuments,
+  documentIssue,
+  setProject,
+  editSheet,
+  savedCopy,
+  original,
+  oldPrices,
+  type SheetAction,
+} from "./documents";
+import {
   applyPrint,
   startPrint,
   printIssue,
@@ -81,6 +91,8 @@ export type State = {
 };
 export type Action =
   | PrintAction
+  | SheetAction
+  | { type: "inspect"; fromFiles?: boolean }
   | PcAction
   | { type: "trial"; value: string }
   | { type: "comparePC"; desk: number }
@@ -95,7 +107,6 @@ export type Action =
   | { type: "result"; passed: boolean; output: string }
   | {
       type:
-        | "inspect"
         | "compare"
         | "verify"
         | "hint"
@@ -139,6 +150,7 @@ export function start(day: Day, backup = false, variant?: Variant): State {
       before: [],
     })),
   };
+  addDocuments(s, day);
   if (day.id === 14) s.printing = startPrint();
   if (day.id === 1 && variant) {
     s.tasks[0].value = "Наушники";
@@ -159,6 +171,12 @@ export function reason(day: Day, s: State, i = s.selected) {
 }
 export function solution(day: Day, s: State, i = s.selected) {
   const t = day.tasks[i];
+  if (day.id === 8)
+    return (
+      "Сохранили новые цены в «" +
+      (savedCopy(station(day, s, i))?.name ?? "копию") +
+      "». Сравнили обе сметы."
+    );
   if (day.id === 38 && s.tasks[i].autoDNS)
     return "Получили адрес службы имён автоматически и повторили запрос по имени.";
   if (t.key === "audio" && s.variant === "meeting")
@@ -196,6 +214,11 @@ export function blockage(day: Day, s: State, i = s.selected): string {
     return "Пробная запись удалена. Восстанови историю выдач в настройках сводки.";
   if ((printTask(t) || (day.id === 75 && i === 1)) && !printerReady(pc))
     return "На этом ПК не работает печать. Проверь принтер и процесс печати.";
+  const prior = t.requires?.find((n) => !ready(day, s, n));
+  if (prior !== undefined)
+    return "Связанный запрос не выполняется: " + day.tasks[prior].check + ".";
+  const issue = documentIssue(day.id, pc, t, a);
+  if (issue !== undefined) return issue;
   if (t.tool === "Файлы" && !intact(pc))
     return "План смены изменён. Верни исходный файл в документы.";
   if (t.tool === "Файлы" && !pc.processes.notes)
@@ -231,9 +254,6 @@ export function blockage(day: Day, s: State, i = s.selected): string {
     return "Внутренний сайт не отвечает. Проверь его состояние в сети.";
   if (day.id === 150 && i < 2 && !pc.devices.network)
     return "Адаптер рабочего места отключён. Нет связи с источником.";
-  const prior = t.requires?.find((n) => !ready(day, s, n));
-  if (prior !== undefined)
-    return "Связанный запрос не выполняется: " + day.tasks[prior].check + ".";
   if (day.id === 125 && s.tasks.some((x) => x.value !== "/продажи"))
     return "Путь чтения и публикации не совпадает. Сравни обе заявки.";
   if (day.id === 123 && i === 0 && a.value === "Удалить задания")
@@ -379,6 +399,21 @@ export function apply(day: Day, state: State, action: Action): State {
     case "print":
       applyPrint(day, s, action);
       break;
+    case "sheet": {
+      if (day.id !== 8 || !a.seen || a.closed) break;
+      const pc = station(day, s);
+      const result = editSheet(pc, action);
+      if (!result) break;
+      a.value =
+        original(pc)?.content !== oldPrices
+          ? t.initial
+          : savedCopy(pc)
+            ? t.target
+            : t.options[1];
+      change(result);
+      add(diagnosis(day, s));
+      break;
+    }
     case "pc":
       changePC(s, action);
       if (
@@ -404,6 +439,10 @@ export function apply(day: Day, state: State, action: Action): State {
       if (!s.visited.includes(action.value)) s.visited.push(action.value);
       break;
     case "inspect":
+      if (action.fromFiles) {
+        s.screen = 0;
+        delete s.panel;
+      }
       if (!a.seen) {
         a.seen = true;
         a.before = firstSnapshot(day, s);
@@ -421,6 +460,9 @@ export function apply(day: Day, state: State, action: Action): State {
       break;
     case "change":
       if (
+        !(day.id === 13 && i === 1 && !station(day, s).project?.work) &&
+        !(day.id === 13 && i === 1 && !station(day, s).project?.delivery) &&
+        day.id !== 8 &&
         operationAllowed(day, s) &&
         !day.code &&
         t.options.includes(action.value) &&
@@ -428,6 +470,7 @@ export function apply(day: Day, state: State, action: Action): State {
       ) {
         const prev = a.autoDNS ? "Автоматически" : a.value;
         a.value = action.value;
+        if (day.id === 13) setProject(station(day, s), i, action.value);
         a.autoDNS = false;
         change(t.field + ": " + prev + " → " + a.value);
       }

@@ -1,3 +1,5 @@
+import { Estimate, DocumentTools } from "./DocumentTools";
+import { documentName } from "../engine/documents";
 import { FirstTools } from "./FirstTools";
 import { step } from "./steps";
 import { Workspace } from "./Workspace";
@@ -164,7 +166,15 @@ function Desk({
     desk = deskFor(day, s.selected);
   const icon = t.key === "audio" ? Volume2 : icons[t.tool] || Monitor;
   const Icon = icon;
-  const label = day.id === 2 ? "Мышь" : day.id === 4 ? "Цифры" : subject(t);
+  const label =
+    documentName(day.id, t) ??
+    (day.id === 2
+      ? "Мышь"
+      : day.id === 4
+        ? "Цифры"
+        : t.tool === "Файлы"
+          ? "Проверка по заявке"
+          : subject(t));
   return (
     <section className="desktop">
       <Workspace
@@ -403,6 +413,7 @@ export function Work(
   const Icon = audio ? Volume2 : icons[t.tool] || Settings2;
   if (t.key === "printQueue" && a.seen) return <Printer {...props} />;
   if (!a.seen) return <Desk {...props} />;
+  if (day.id === 8) return <Estimate {...props} back={() => props.openPC(1)} />;
   return (
     <section className="work investigation">
       <div className="workhead">
@@ -455,6 +466,8 @@ export function Work(
         <>
           {audio ? (
             <Sound {...props} />
+          ) : documentName(day.id, t) ? (
+            <DocumentTools {...props} />
           ) : (
             <>
               {day.id !== 2 && day.id !== 4 && (
@@ -561,12 +574,14 @@ export function Details({
   office,
   tab,
   show,
+  select,
 }: {
   finish: () => void;
   office: () => void;
   open: () => void;
   tab: number;
   show: (n: number) => void;
+  select: (n: number) => void;
 } & Props) {
   const i = s.selected,
     t = day.tasks[i],
@@ -661,7 +676,13 @@ export function Details({
                 <div className="startHere">
                   <b>{a.seen ? "Продолжить работу" : "С чего начать"}</b>
                   <span>
-                    {a.seen ? next : "На компьютере нажми «" + b.probe + "»."}
+                    {a.seen
+                      ? next
+                      : documentName(day.id, t)
+                        ? "Открой «" +
+                          documentName(day.id, t) +
+                          "» на рабочем столе или в разделе «Файлы»."
+                        : "На компьютере нажми «" + b.probe + "»."}
                   </span>
                 </div>
               )}
@@ -670,6 +691,13 @@ export function Details({
                 {"Открыть " + desk}
                 <ArrowRight size={16} />
               </button>
+              {t.requires
+                ?.filter((n) => !s.tasks[n].verified)
+                .map((n) => (
+                  <button key={n} onClick={() => select(n)}>
+                    Сначала: {brief(day.tasks[n]).goal}
+                  </button>
+                ))}
               <div className="proofText">
                 <h3>Как проверить</h3>
                 <p>{b.proof}</p>

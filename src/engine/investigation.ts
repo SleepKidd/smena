@@ -1,3 +1,4 @@
+import { documentFacts } from "./documents";
 import { printFacts } from "./printing";
 import { deskFor } from "./desks";
 import { netState, officeDNS } from "./network";
@@ -146,6 +147,8 @@ export function diagnosis(d: Day, s: State, i = s.selected) {
           ? "Остатки актуальны."
           : "Данные не совпадают."),
     ];
+  const fileFacts = documentFacts(d.id, pc, t, a);
+  if (fileFacts) return fileFacts;
   const result = [t.field + ": " + a.value + "."];
   if (t.tool === "Файлы" && !intact(pc))
     result.push("План смены изменён или перемещён.");
@@ -242,7 +245,7 @@ export function operationAllowed(d: Day, s: State, i = s.selected) {
 }
 export function firstSnapshot(d: Day, s: State, i = s.selected) {
   const t = d.tasks[i];
-  if (t.key === "audio" || d.code || t.key === "printQueue")
+  if (d.id === 8 || t.key === "audio" || d.code || t.key === "printQueue")
     return diagnosis(d, s, i);
   if (t.tool === "Сеть" && d.id === 38) return diagnosis(d, s, i);
 

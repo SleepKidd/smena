@@ -1,0 +1,250 @@
+.sheet-work,
+.doc-tools,
+.sheet-action,
+.sheet-grid > section {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sheet-heading,
+.pc-return,
+.sheet-action .ok {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.pc-return {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.sheet-heading > svg,
+.sheet-action .ok svg {
+  flex: none;
+  color: var(--accent);
+}
+.sheet-work h2,
+.sheet-work h3,
+.sheet-work p,
+.doc-tools p,
+.doc-tools h3 {
+  margin: 0;
+}
+.sheet-heading p {
+  margin-top: 0.35rem;
+}
+.sheet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+}
+.sheet-grid > section {
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  padding: clamp(0.82rem, 2vw, 1.5rem);
+  gap: 0.6rem;
+}
+.sheet-grid > .sheet-edit {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+.sheet-label {
+  font-size: 0.94rem;
+  color: var(--muted);
+}
+.sheet-edit .sheet-label {
+  color: var(--accent);
+}
+.sheet-prices {
+  white-space: pre-line;
+  line-height: 1.55;
+}
+.sheet-prices p {
+  padding: 0.5rem 0;
+  margin: 0;
+}
+.sheet-prices p:last-child {
+  font-size: 1.28rem;
+  font-weight: 750;
+  border-top: 1px solid var(--line);
+  padding-bottom: 0;
+}
+.sheet-action {
+  gap: 0.65rem;
+  max-width: 60rem;
+}
+.sheet-action label {
+  display: grid;
+  gap: 0.4rem;
+  max-width: 32rem;
+}
+.sheet-action input {
+  font-size: max(1rem, 16px);
+  min-height: 44px;
+}
+.sheet-action button,
+.pc-return button,
+.doc-tools button {
+  min-height: 44px;
+}
+.sheet-action p {
+  line-height: 1.5;
+}
+.sheet-confirm {
+  padding: 1rem;
+  border-left: 3px solid var(--amber);
+  background: var(--card);
+}
+.sheet-confirm button {
+  margin: 0.7rem 0.45rem 0 0;
+}
+.doc-tools .sheet-grid button {
+  display: grid;
+  align-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+}
+.doc-tools select {
+  max-width: 100%;
+  margin-top: 0.5rem;
+}
+.banner-art,
+.slide-art,
+.signed-doc {
+  display: grid;
+  gap: 0.65rem;
+  padding: 1.25rem;
+  border-radius: 10px;
+  white-space: pre-line;
+  line-height: 1.6;
+}
+.banner-art,
+.slide-art {
+  color: #fff;
+  background: linear-gradient(115deg, #11374a, #125760);
+}
+.banner-art {
+  background:
+    linear-gradient(90deg, #082938e6, #08293888),
+    url(/art/vector.webp) center/cover;
+  min-height: 9rem;
+}
+.banner-art strong,
+.slide-art strong {
+  font-size: 1.2rem;
+}
+.signed-doc {
+  background: #f9fbfc;
+  color: #163044;
+}
+.app .center:has(.sheet-work) {
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .sheet-work .workhead > span {
+    width: auto;
+    font-size: 0.94rem;
+  }
+  .sheet-heading > svg {
+    display: none;
+  }
+  .pc-return button,
+  .sheet-action .row button {
+    flex: 1 1 11rem;
+  }
+  .sheet-work .sheet-grid {
+    gap: 0.8rem;
+  }
+}
+
+.sheet-compare {
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  table-layout: fixed;
+  width: 100%;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.sheet-compare th,
+.sheet-compare td {
+  padding: 0.85rem 1rem;
+  background: var(--card);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.sheet-compare th:first-child {
+  width: 37%;
+}
+.sheet-compare th small {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 500;
+  margin-top: 0.3rem;
+}
+.sheet-compare tr > :last-child {
+  background: var(--soft);
+  color: var(--text);
+}
+.sheet-compare tbody tr:last-child > * {
+  font-weight: 750;
+  border: none;
+  font-size: 1.13rem;
+}
+.sheet-compare thead tr > :last-child {
+  color: var(--accent);
+}
+@media (max-width: 600px) {
+  .sheet-work {
+    gap: 0.7rem;
+  }
+  .sheet-work .workhead > span {
+    width: auto;
+    flex: 1;
+  }
+  .sheet-compare th,
+  .sheet-compare td {
+    padding: 0.56rem 0.45rem;
+    font-size: 0.95rem;
+  }
+  .sheet-compare th small {
+    font-size: 0.83rem;
+  }
+  .sheet-compare tbody tr:last-child > * {
+    font-size: 1rem;
+  }
+  .sheet-action .row button {
+    flex-basis: 100%;
+  }
+  .sheet-work .sheet-heading h2 {
+    font-size: 1.15rem;
+  }
+  .sheet-work .sheet-heading p {
+    line-height: 1.4;
+    margin-top: 0.25rem;
+  }
+}
+.document-row button {
+  min-height: 3rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.document-row button.task-file {
+  background: #69d3ff;
+  border-color: transparent;
+  color: #082535;
+  font-weight: 650;
+}
+.document-row button.task-file:hover {
+  background: #99e2ff;
+}
+.file-tip {
+  margin: 0;
+  line-height: 1.5;
+}

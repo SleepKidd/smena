@@ -19,8 +19,10 @@ test("Телефон: все шесть столов открывают свой
   const names = officeStaff(1, 1, "Илья Соколов", chapter[0]);
   for (const [i, entry] of names.entries()) {
     await button(page, "Рабочее место " + (i + 1)).tap();
-    await expect(page.locator(".center")).toContainText(entry.name);
-    await expect(page.locator(".center")).toContainText("ПК-0" + (i + 1));
+    await expect(page.locator(".center .desktop")).toContainText(entry.name);
+    await expect(page.locator(".center .desktop")).toContainText(
+      "ПК-0" + (i + 1),
+    );
     await button(page, "Офис").tap();
   }
   await button(page, "Все компьютеры").tap();
@@ -30,12 +32,11 @@ test("Телефон: все шесть столов открывают свой
     fullPage: true,
   });
   await button(page, "Открыть ПК-02 · Вера Фомина").tap();
-  await page
-    .getByText("Сохранено", { exact: true })
-    .waitFor({ state: "attached" });
+  await expect(page.locator(".center .desktop")).toContainText("Вера Фомина");
+  await expect(page.locator(".saved")).toHaveText("Сохранено");
   await page.reload();
   await resume(page, 1);
-  await expect(page.locator(".center")).toContainText("Вера Фомина");
+  await expect(page.locator(".center .desktop")).toContainText("Вера Фомина");
 });
 test("После проверки закрытие не зависит от комментария", async ({ page }) => {
   await begin(page);

@@ -6,7 +6,14 @@ export default function Editor({ s, day, send }: Omit<Props, "term">) {
     c = day.code!;
   const [busy, setBusy] = useState(false);
   const stop = useRef<() => void>(null);
-  useEffect(() => () => stop.current?.(), []);
+  useEffect(
+    () => () => {
+      const cancel = stop.current;
+      stop.current = null;
+      cancel?.();
+    },
+    [],
+  );
   async function execute(test: boolean) {
     setBusy(true);
     const job = test ? check(a.code, c.cases) : run(a.code, c.files, a.input);

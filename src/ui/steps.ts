@@ -2,10 +2,12 @@ import {
   brief,
   compareLabel,
   operationAllowed,
+  station,
   audioState,
 } from "../engine/investigation";
 import { blockage, type State } from "../engine/sim";
 import type { Day } from "../engine/types";
+import { original, oldPrices } from "../engine/documents";
 
 // Короткие инструкции для первого знакомства с инструментами.
 // В следующих главах направление зависит от фактов, а не от номера клика.
@@ -32,6 +34,16 @@ export function step(day: Day, s: State) {
   if (a.closed) return "Заявка закрыта.";
   if (a.verified)
     return "Проверка пройдена. Нажми «Закрыть заявку». Комментарий не обязателен.";
+  if (day.id === 8 && a.seen && !blockage(day, s))
+    return "Сравни итоги и нажми «" + t.check + "».";
+  if (
+    day.id === 8 &&
+    a.seen &&
+    original(station(day, s))?.content !== oldPrices
+  )
+    return "В старом файле уже новые цены. Нажми «Восстановить вчерашнюю смету».";
+  if (day.id === 8 && a.seen)
+    return "Сравни цены в двух таблицах. Сохрани новые цены под отдельным именем.";
   if (!a.seen) return "На рабочем месте нажми «" + brief(t).probe + "».";
   if (day.code && a.value === t.target)
     return (

@@ -46,6 +46,10 @@ async function investigate(page: Page, d: Day, i: number) {
     return;
   }
   const input = page.locator(".work").getByLabel(t.field, { exact: true });
+  if (d.id === 15 && t.tool === "Файлы") {
+    await page.getByRole("button", { name: /^Проект-2\.pptx/ }).click();
+    return;
+  }
   if (d.id === 38) {
     await input.selectOption("10.0.0.1");
     await button(page, t.check).click();
