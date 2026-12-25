@@ -406,3 +406,13 @@
     min-height: 46px;
   }
 }
+
+/* Справка переносится целиком, когда заголовку не хватает места. */
+@media (max-width: 960px) {
+  .app .layout .center .workhead > .row {
+    flex: 1 1 11rem;
+  }
+  .app .layout .center .workhead > .ghost {
+    max-width: 100%;
+  }
+}

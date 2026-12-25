@@ -78,3 +78,36 @@ test("На телефоне дополнительные инструменты 
   await button(page, "Скрыть инструменты").tap();
   await expect(page.getByTitle("Сеть", { exact: true })).toBeHidden();
 });
+
+test("Крупный текст на узком экране не сжимает заголовок и клавиши", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 630 });
+  await page.goto("./");
+  await button(page, "Настройки").tap();
+  await page.getByLabel("Размер текста").fill("21");
+  await button(page, "Закрыть").tap();
+  await jump(page, 4);
+  await page.locator(".ticketActions .primary").tap();
+  await button(page, "Проверить клавиши с цифрами").tap();
+  const heading = page.locator(".workhead h2");
+  await expect(heading).toBeVisible();
+  expect((await heading.boundingBox())!.width).toBeGreaterThan(140);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await button(page, "8").tap();
+  await button(page, "Num Lock: выкл.").tap();
+  for (const key of [
+    "8",
+    "2",
+    "Стереть",
+    "8",
+    "1",
+    "2",
+    "Проверить сумму 812",
+    "Закрыть заявку",
+  ])
+    await button(page, key).tap();
+  await expect(page.getByRole("dialog")).toContainText("Сумма 812");
+});
