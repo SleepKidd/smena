@@ -101,13 +101,29 @@ export function reportProblem(day: Day, s: State, i = s.selected) {
     return "Опиши, что показала проверка подключения.";
   return "";
 }
+// Склеиваем только соседние шаги ползунка, не теряя отдельные попытки.
+export function appendChange(rows: string[], text: string) {
+  const pattern = /^(.*Громкость: )(\d+%) → (\d+%)$/u;
+  const next = pattern.exec(text);
+  const last = next && pattern.exec(rows.at(-1) ?? "");
+  if (next && last && last[1] === next[1] && last[3] === next[2]) {
+    rows[rows.length - 1] = last[1] + last[2] + " → " + next[3];
+  } else rows.push(text);
+}
+
+export function compactChanges(rows: string[]) {
+  const result: string[] = [];
+  for (const text of rows) appendChange(result, text);
+  return result;
+}
+
 export function draft(day: Day, s: State, i = s.selected) {
   const t = day.tasks[i],
     a = s.tasks[i];
   return {
     before: a.before.join(" ") || t.message,
     changes:
-      a.changes.join(" · ") ||
+      compactChanges(a.changes).join(" · ") ||
       (day.code
         ? "Запущена программа на " + day.code.cases.length + " наборах данных."
         : "Проверены настройки рабочего места."),

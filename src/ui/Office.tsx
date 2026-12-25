@@ -18,6 +18,7 @@ import { deskFor, officeStaff } from "../engine/desks";
 import type { State } from "../engine/sim";
 import type { Day } from "../engine/types";
 import { Portrait } from "./Portrait";
+import { ComputerGallery, OfficePhoto } from "./OfficePhoto";
 import "./office.css";
 
 type Point = [number, number, number];
@@ -1230,6 +1231,10 @@ export function Office({
   const [offset, setOffset] = useState<[number, number]>([0, 0]);
   const suppressClick = useRef(false);
   const [zoom, setZoom] = useState(false);
+  const [mode, setMode] = useState<"photo" | "plan" | "gallery">("photo");
+  const photoAvailable = office === 1 && day < 16;
+  const photo = !preview && photoAvailable && mode === "photo";
+  const gallery = !preview && mode === "gallery";
   const id = useId();
   const names = officeStaff(day, office, person, data);
   const selected =
@@ -1309,71 +1314,130 @@ export function Office({
             <MapPin size={17} /> {office === 1 ? "Вектор" : "Север"} · Офис{" "}
             {office}
           </span>
-          <button
-            className="icon"
-            aria-label={zoom ? "Показать весь офис" : "Приблизить карту"}
-            title={zoom ? "Показать весь офис" : "Приблизить карту"}
-            onClick={() => {
-              setZoom(!zoom);
-              setOffset([0, 0]);
-            }}
-          >
-            {zoom ? <ZoomOut /> : <ZoomIn />}
-          </button>
+          <div className="office-views">
+            <button
+              onClick={() => {
+                setMode(gallery ? "photo" : "gallery");
+                setZoom(false);
+              }}
+            >
+              {gallery ? "К карте" : "Все компьютеры"}
+            </button>
+            {photoAvailable && !gallery && (
+              <button
+                onClick={() => {
+                  setMode(photo ? "plan" : "photo");
+                  setZoom(false);
+                }}
+              >
+                {photo ? "Схема" : "Фото офиса"}
+              </button>
+            )}
+            {!gallery && (
+              <button
+                className="icon"
+                aria-label={zoom ? "Показать весь офис" : "Приблизить карту"}
+                title={zoom ? "Показать весь офис" : "Приблизить карту"}
+                onClick={() => {
+                  setMode("plan");
+                  setZoom(!zoom);
+                  setOffset([0, 0]);
+                }}
+              >
+                {zoom ? <ZoomOut /> : <ZoomIn />}
+              </button>
+            )}
+          </div>
         </div>
       )}
-      <svg
-        viewBox={view}
-        onPointerDown={panStart}
-        onPointerMove={panMove}
-        onPointerCancel={() => (posRef.current = null)}
-        onPointerUp={() => (posRef.current = null)}
-        onClickCapture={(e) => {
-          if (suppressClick.current && e.detail > 0) {
-            e.stopPropagation();
-            suppressClick.current = false;
-          }
-        }}
-        className={"office-plan" + (zoom ? " is-zoomed" : "")}
-        aria-label="Карта офиса"
-        role="group"
-        aria-labelledby={id}
-      >
-        <title id={id}>Карта офиса {office === 1 ? "Вектор" : "Север"}</title>
-        <Furniture
-          day={day}
-          office={office}
-          uid={id}
-          onServer={preview ? undefined : onServer}
-          online={
-            state?.site !== false &&
-            !(
-              day === 61 &&
-              state?.tasks[0].seen &&
-              state.tasks[0].value !== "Запустить службу"
-            )
-          }
+      {photo ? (
+        <OfficePhoto
+          names={names}
+          selected={selected}
+          open={open}
+          status={status}
+          fallback={() => setMode("plan")}
         />
-        {coords.map(({ x, z }, i) => (
-          <Desk
-            key={i}
-            x={x}
-            z={z}
-            n={i}
-            staff={names[i]}
-            active={!preview && i === selected}
-            open={preview ? undefined : () => open(i)}
-            status={status(base + i)}
-            online={state?.pc[base + i]?.devices.network ?? true}
+      ) : gallery ? (
+        <ComputerGallery
+          names={names}
+          selected={selected}
+          open={open}
+          status={(i) => status(base + i)}
+          extra={(i) => {
+            const { x, z } = coords[i],
+              [px, py] = project([x, z, 0]);
+            return (
+              <svg
+                viewBox={`${px - 100} ${py - 96} 200 113`}
+                aria-hidden="true"
+              >
+                <Desk
+                  x={x}
+                  z={z}
+                  n={i}
+                  staff={names[i]}
+                  active={false}
+                  online={state?.pc[base + i]?.devices.network ?? true}
+                />
+              </svg>
+            );
+          }}
+        />
+      ) : (
+        <svg
+          viewBox={view}
+          onPointerDown={panStart}
+          onPointerMove={panMove}
+          onPointerCancel={() => (posRef.current = null)}
+          onPointerUp={() => (posRef.current = null)}
+          onClickCapture={(e) => {
+            if (suppressClick.current && e.detail > 0) {
+              e.stopPropagation();
+              suppressClick.current = false;
+            }
+          }}
+          className={"office-plan" + (zoom ? " is-zoomed" : "")}
+          aria-label="Карта офиса"
+          role="group"
+          aria-labelledby={id}
+        >
+          <title id={id}>Карта офиса {office === 1 ? "Вектор" : "Север"}</title>
+          <Furniture
+            day={day}
+            office={office}
+            uid={id}
+            onServer={preview ? undefined : onServer}
+            online={
+              state?.site !== false &&
+              !(
+                day === 61 &&
+                state?.tasks[0].seen &&
+                state.tasks[0].value !== "Запустить службу"
+              )
+            }
           />
-        ))}
-        <BreakRoom
-          onPrinter={preview ? undefined : onPrinter}
-          printed={printed}
-          printing={printing}
-          office={office}
-        />
-      </svg>
+          {coords.map(({ x, z }, i) => (
+            <Desk
+              key={i}
+              x={x}
+              z={z}
+              n={i}
+              staff={names[i]}
+              active={!preview && i === selected}
+              open={preview ? undefined : () => open(i)}
+              status={status(base + i)}
+              online={state?.pc[base + i]?.devices.network ?? true}
+            />
+          ))}
+          <BreakRoom
+            onPrinter={preview ? undefined : onPrinter}
+            printed={printed}
+            printing={printing}
+            office={office}
+          />
+        </svg>
+      )}
       {!preview && (
         <div className="office-bottom">
           {chosen ? (
@@ -1395,25 +1459,27 @@ export function Office({
           ) : (
             <span>Выбери рабочее место</span>
           )}
-          <div className="office-shortcuts">
-            {names.map((entry, i) => (
-              <button
-                key={i}
-                title={entry.name}
-                aria-pressed={i === selected}
-                aria-label={
-                  "Открыть ПК-" +
-                  String(i + 1).padStart(2, "0") +
-                  " · " +
-                  entry.name
-                }
-                onClick={() => open(i)}
-              >
-                <Monitor />
-                {String(i + 1).padStart(2, "0")}
-              </button>
-            ))}
-          </div>
+          {!gallery && (
+            <div className="office-shortcuts">
+              {names.map((entry, i) => (
+                <button
+                  key={i}
+                  title={entry.name}
+                  aria-pressed={i === selected}
+                  aria-label={
+                    "Открыть ПК-" +
+                    String(i + 1).padStart(2, "0") +
+                    " · " +
+                    entry.name
+                  }
+                  onClick={() => open(i)}
+                >
+                  <Monitor />
+                  {String(i + 1).padStart(2, "0")}
+                </button>
+              ))}
+            </div>
+          )}
           {(onPrinter || onServer) && (
             <div className="office-controls">
               {onPrinter && (

@@ -1,5 +1,5 @@
 import { Printer } from "./Printer";
-import { draft, reportProblem } from "../engine/report";
+import { compactChanges, draft } from "../engine/report";
 import { useState, lazy, Suspense } from "react";
 import {
   Headphones,
@@ -502,10 +502,12 @@ export function Details({
   term,
   finish,
   open,
+  office,
   tab,
   show,
 }: {
   finish: () => void;
+  office: () => void;
   open: () => void;
   tab: number;
   show: (n: number) => void;
@@ -516,13 +518,13 @@ export function Details({
     b = brief(t);
   const [ask, setAsk] = useState(false);
   const summary = draft(day, s, i);
-  const problem = reportProblem(day, s, i);
+
   const data = !!day.code || !!b.example;
   const desk = pcLabel(deskFor(day, i));
   const next = a.closed
     ? "Заявка закрыта"
     : a.verified
-      ? "Запиши, что изменилось и почему это помогло."
+      ? "Отчёт готов. Закрой заявку или добавь свой комментарий."
       : !a.seen
         ? "Начни с рабочего места сотрудника."
         : !operationAllowed(day, s)
@@ -551,6 +553,37 @@ export function Details({
         ))}
       </div>
       <div className="details">
+        {a.verified && !a.closed && (
+          <div className="confirmation ok" role="status">
+            <Check size={18} />
+            <span>{summary.checked}</span>
+          </div>
+        )}
+        {a.verified && !a.closed && (
+          <>
+            <div className="draft">
+              <h3>Отчёт готов</h3>
+              <p>
+                {reason(day, s, i)} {solution(day, s, i)}
+              </p>
+              <p>{summary.changes}</p>
+            </div>
+            <button className="primary" onClick={finish}>
+              Закрыть заявку
+              <Check size={18} />
+            </button>
+            <label htmlFor="note">
+              {day.code ? "Как работает программа" : "Причина и решение"}{" "}
+              <small>Необязательно</small>
+            </label>
+            <textarea
+              id="note"
+              value={a.note}
+              placeholder="Что выяснил? Что сделал?"
+              onChange={(e) => send({ type: "note", value: e.target.value })}
+            />
+          </>
+        )}
         {tab === 0 && (
           <>
             <div className="employee">
@@ -586,6 +619,16 @@ export function Details({
                 <Monitor size={17} />
                 {"Открыть " + desk}
                 <ArrowRight size={16} />
+              </button>
+              <button className="office-link" onClick={office}>
+                <img
+                  alt=""
+                  src={import.meta.env.BASE_URL + "art/vector.webp"}
+                />
+                <span>
+                  Открыть офис<small>Все компьютеры</small>
+                </span>
+                <ArrowRight size={17} />
               </button>
               <button onClick={() => setAsk(!ask)} aria-expanded={ask}>
                 <MessageSquare size={16} />
@@ -635,10 +678,10 @@ export function Details({
                 рабочее место.
               </p>
             )}
-            {a.changes.length > 0 && (
+            {a.changes.length > 0 && (!a.verified || a.closed) && (
               <>
                 <h3>Что изменили</h3>
-                {a.changes.map((r, n) => (
+                {compactChanges(a.changes).map((r, n) => (
                   <p key={n}>{r}</p>
                 ))}
               </>
@@ -696,7 +739,7 @@ export function Details({
             </button>
           </>
         )}
-        {a.feedback && (
+        {a.feedback && (!a.verified || a.closed) && (
           <div
             className={a.verified ? "confirmation ok" : "confirmation warn"}
             role="status"
@@ -705,34 +748,17 @@ export function Details({
             <span>{a.feedback}</span>
           </div>
         )}
-        {a.verified && !a.closed ? (
-          <>
-            <div className="draft">
-              <h3>Черновик отчёта</h3>
-              <p>{summary.before}</p>
-              <p>{summary.changes}</p>
-              <p>{summary.checked}</p>
-            </div>
-            <label htmlFor="note">
-              {day.code ? "Как работает программа" : "Причина и решение"}
-            </label>
-            <textarea
-              id="note"
-              value={a.note}
-              placeholder="Что выяснил? Что сделал?"
-              onChange={(e) => send({ type: "note", value: e.target.value })}
-            />
-            <button className="primary" disabled={!!problem} onClick={finish}>
-              Закрыть заявку
-              <Check size={18} />
-            </button>
-            {problem && <small>{problem}</small>}
-          </>
-        ) : (
-          !a.closed &&
-          a.seen &&
-          tab !== 1 &&
-          ready(day, s) && <small>Нажми «{t.check}».</small>
+        {!a.verified && !a.closed && a.seen && tab !== 1 && ready(day, s) && (
+          <small>Нажми «{t.check}».</small>
+        )}
+        {tab !== 0 && (
+          <button className="office-link" onClick={office}>
+            <img alt="" src={import.meta.env.BASE_URL + "art/vector.webp"} />
+            <span>
+              Открыть офис<small>Все компьютеры</small>
+            </span>
+            <ArrowRight size={17} />
+          </button>
         )}
       </div>
     </>

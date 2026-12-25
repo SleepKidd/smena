@@ -2,7 +2,7 @@ import { milestones, nextShift } from "./engine/company";
 import { Menu, Mentor, type Guide } from "./ui/Menu";
 import { Printer } from "./ui/Printer";
 import { deskFor } from "./engine/desks";
-import { draft } from "./engine/report";
+import { compactChanges, draft } from "./engine/report";
 import { reason, solution } from "./engine/sim";
 import { brief, pcLabel } from "./engine/investigation";
 import { Computer } from "./ui/Computer";
@@ -335,8 +335,13 @@ function App() {
     setMenu(false);
     setPage(undefined);
     setShowBrief(hasSave && !training);
-    setMobile(hasSave && !training && tab === 1 ? 2 : 1);
-    setDetail(0);
+    const pending =
+      hasSave &&
+      !training &&
+      s.tasks[s.selected].verified &&
+      !s.tasks[s.selected].closed;
+    setMobile(hasSave && !training && (tab === 1 || pending) ? 2 : 1);
+    setDetail(pending ? 1 : 0);
     if (training || !hasSave) {
       updateGuide(1);
       setTab(1);
@@ -345,7 +350,7 @@ function App() {
   };
   const finish = () => {
     if (s.tasks[s.selected].closed) return;
-    const next = apply(day, s, { type: "close" });
+    const next = apply(day, s, { type: "close", useDraft: true });
     if (!next.tasks[s.selected].closed) return;
     if (complete(day, next)) {
       update(
@@ -516,7 +521,12 @@ function App() {
           <p>
             <strong>Действия:</strong> {draft(d, state, i).changes}
           </p>
-          <p>Твоя запись: {state.tasks[i].note}</p>
+          {state.tasks[i].note.trim() && (
+            <p>
+              {state.tasks[i].autoReport ? "Твой комментарий" : "Твоя запись"}:{" "}
+              {state.tasks[i].note}
+            </p>
+          )}
           <small>
             Подсказок: {state.tasks[i].hints.length} · Неудачных проверок:{" "}
             {Math.max(0, state.tasks[i].attempts - 1)}
@@ -528,7 +538,7 @@ function App() {
       ))}
       <details>
         <summary>Действия за смену</summary>
-        {state.log.map((msg, i) => (
+        {compactChanges(state.log).map((msg, i) => (
           <p key={i}>{msg}</p>
         ))}
       </details>
@@ -848,6 +858,7 @@ function App() {
                   key={day.id + "-" + s.selected + "-" + resetKey}
                   {...props}
                   open={() => openDesk()}
+                  office={() => switchTab(1, lastDesk)}
                   tab={detail}
                   show={setDetail}
                   finish={finish}
@@ -940,7 +951,8 @@ function App() {
               </p>
               <p>
                 Измени настройку и повтори действие сотрудника. Когда он
-                подтвердит результат, добавь свой вывод в отчёт.
+                подтвердит результат, закрой заявку. Свой комментарий можно
+                добавить по желанию.
               </p>
               <button className="primary" onClick={train}>
                 {hasSave ? "Повторить обучение" : "Начать игру"}

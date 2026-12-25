@@ -5,7 +5,7 @@ import {
   type PrintAction,
   type PrintState,
 } from "./printing";
-import { reportProblem } from "./report";
+import { appendChange, reportProblem } from "./report";
 import {
   initialPC,
   changePC,
@@ -44,6 +44,7 @@ export type Ticket = {
   seen: boolean;
   verified: boolean;
   note: string;
+  autoReport?: string;
   hints: string[];
   attempts: number;
   closed: boolean;
@@ -84,13 +85,13 @@ export type Action =
       desk?: number;
     }
   | { type: "change" | "note" | "input" | "code" | "visit"; value: string }
+  | { type: "close"; useDraft?: boolean }
   | { type: "result"; passed: boolean; output: string }
   | {
       type:
         | "inspect"
         | "compare"
         | "verify"
-        | "close"
         | "hint"
         | "adapter"
         | "site"
@@ -253,7 +254,7 @@ export function hint(day: Day, s: State) {
   const t = day.tasks[s.selected],
     a = s.tasks[s.selected];
   if (a.verified)
-    return "Сравни результат с первым наблюдением. Запиши, что изменилось и почему это помогло.";
+    return "Сравни результат с первым наблюдением. Отчёт готов. Можно закрыть заявку или добавить комментарий.";
   if (ready(day, s) && operationAllowed(day, s))
     return "Теперь проверь задачу сотрудника: «" + t.check + "».";
   if (a.hints.length === 0)
@@ -293,6 +294,7 @@ export function apply(day: Day, state: State, action: Action): State {
   const log = (msg: string) => s.log.push(t.person + " · " + msg);
   const reset = (x: Ticket) => {
     x.verified = false;
+    delete x.autoReport;
     x.closed = false;
     x.tested = false;
   };
@@ -301,8 +303,8 @@ export function apply(day: Day, state: State, action: Action): State {
   };
   const change = (text: string) => {
     reset(a);
-    a.changes.push(text);
-    log(text);
+    appendChange(a.changes, text);
+    appendChange(s.log, t.person + " · " + text);
     a.feedback =
       text +
       ". " +
@@ -462,7 +464,10 @@ export function apply(day: Day, state: State, action: Action): State {
       if (!a.closed) a.note = action.value;
       break;
     case "close":
-      if (!a.closed && a.verified && ready(day, s) && !reportProblem(day, s)) {
+      if (!a.closed && a.verified && ready(day, s)) {
+        if (action.useDraft) {
+          a.autoReport = reason(day, s) + " " + solution(day, s);
+        } else if (reportProblem(day, s)) return state;
         a.closed = true;
         log("Заявка закрыта");
       }

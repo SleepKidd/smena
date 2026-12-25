@@ -108,3 +108,34 @@ it("повторная проверка и повторное закрытие �
   expect(apply(d, s, { type: "verify" })).toEqual(s);
   expect(apply(d, s, { type: "close" })).toEqual(s);
 });
+
+it("Автоотчёт не обходит проверку: комментарий сохраняется, а поломка снимает подтверждение", () => {
+  let s = apply(d, start(d), { type: "inspect" });
+  const close = { type: "close", useDraft: true } as const;
+  s = apply(d, s, { type: "volume", number: 100 });
+  s = apply(d, s, { type: "verify" });
+  expect(apply(d, s, close).tasks[0].closed).toBe(false);
+  s = apply(d, s, { type: "change", value: "Наушники" });
+  expect(apply(d, s, close).tasks[0].closed).toBe(false);
+  s = apply(d, s, { type: "verify" });
+  expect(complete(d, apply(d, s, close))).toBe(true);
+  s = apply(d, s, { type: "note", value: "Прибавил звук и понял что" });
+  const result = apply(d, s, close);
+  expect(result.tasks[0].autoReport).toContain("монитор");
+  expect(result.tasks[0].note).toBe(s.tasks[0].note);
+  expect(apply(d, result, close)).toEqual(result);
+  s = apply(d, result, { type: "change", value: "Монитор" });
+  expect(s.tasks[0].autoReport).toBeUndefined();
+  expect(apply(d, s, close).tasks[0].closed).toBe(false);
+});
+it("Ползунок объединяет соседние изменения, но не скрывает разные попытки", () => {
+  let s = apply(d, start(d), { type: "inspect" });
+  for (const number of [86, 88, 91, 93, 95, 96, 98, 99, 100])
+    s = apply(d, s, { type: "volume", number });
+  expect(s.tasks[0].changes).toEqual(["Громкость: 65% → 100%"]);
+  expect(s.log.filter((msg) => msg.includes(" · Громкость:"))).toHaveLength(1);
+  s = apply(d, s, { type: "change", value: "Наушники" });
+  s = apply(d, s, { type: "volume", number: 70 });
+  expect(s.tasks[0].changes).toHaveLength(3);
+  expect(s.tasks[0].changes[2]).toBe("Громкость: 100% → 70%");
+});

@@ -11,7 +11,9 @@ export async function begin(page: Page) {
   await page.goto("./");
   await button(page, "Начать игру").click();
   await button(page, "Пропустить знакомство").click();
-  await page.getByText("Сохранено", { exact: true }).waitFor();
+  await page
+    .getByText("Сохранено", { exact: true })
+    .waitFor({ state: "attached" });
 }
 
 export async function resume(page: Page, id: number) {
