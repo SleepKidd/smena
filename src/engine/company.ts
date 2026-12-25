@@ -1,8 +1,8 @@
 import { start, type State } from "./sim";
 import type { Day } from "./types";
 
-// The next shift brings a new incident, not a new disk. Keep the durable
-// workspace, not a disconnected cable, an open dialog or a failed test.
+// Сохраняем файлы и счётчики между сменами.
+// Временные сбои и состояние интерфейса не переносим.
 export function nextShift(previous: State, day: Day): State {
   const state = start(
     day,

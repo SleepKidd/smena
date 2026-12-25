@@ -18,7 +18,7 @@ const result = (
 const csv = (source: string, delimiter = ",") =>
   source.split("\n").map((line) => line.split(delimiter));
 
-// A tiny read-only training database. Only the three fixed predicates are accepted.
+// Учебная база только для чтения. Допустимы три условия выборки.
 let sqlite: SqlJsStatic | undefined;
 let loading: Promise<void> | undefined;
 export function loadDatabase() {

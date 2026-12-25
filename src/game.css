@@ -1220,3 +1220,230 @@ aside {
 .next-check p {
   margin: 0;
 }
+@media (max-width: 960px) {
+  html {
+    scroll-padding-bottom: 6rem;
+  }
+  .layout:has(.desktop) .bench > div {
+    display: none;
+  }
+  .layout:has(.desktop) .bench {
+    padding: 0.75rem;
+  }
+  .layout:has(.desktop) .bench button {
+    flex: 1;
+  }
+  .layout:has(.desktop) .context > span {
+    line-height: 1.35;
+  }
+  .mentor + .layout .toolbar {
+    display: none;
+  }
+  .mentor + .layout .desktop .scene {
+    min-height: 0;
+    padding: 2.6rem 0 3.7rem;
+  }
+  .mentor + .layout .desktop .monitorArt {
+    width: min(90%, 420px);
+  }
+  .mentor + .layout .office-stage .office-plan {
+    max-height: 31vh;
+  }
+  .mentor + .layout .mapbar {
+    margin-bottom: 0;
+  }
+  .mobile {
+    padding-top: 0.28rem;
+    padding-bottom: max(0.28rem, env(safe-area-inset-bottom));
+  }
+  .mobile button {
+    padding: 0.25rem 0.4rem;
+    min-height: 44px;
+  }
+  .mentor + .layout .office-current {
+    padding: 0;
+  }
+  .mentor + .layout .office-bottom {
+    padding: 0.55rem 0.8rem;
+    gap: 0.45rem;
+  }
+  .mentor + .layout .office-controls {
+    display: none;
+  }
+  .mentor + .layout .office-shortcuts {
+    gap: 0.35rem;
+  }
+  .mentor + .layout .office-shortcuts button {
+    min-height: 38px;
+  }
+  .mentor + .layout .office-head {
+    padding: 0.4rem 0.8rem;
+  }
+  .mentor + .layout .office-stage {
+    gap: 0.15rem;
+  }
+  .mentor + .layout .office-current {
+    display: none;
+  }
+  .mentor + .layout .office-shortcuts {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .mentor + .layout .office-shortcuts button {
+    justify-content: center;
+    min-width: 0;
+  }
+  .mentor + .layout .office-shortcuts button svg {
+    display: none;
+  }
+  .mentor + .layout .office-stage .office-plan {
+    min-height: 0;
+  }
+  .mentor + .layout .office-stage {
+    min-height: 0;
+  }
+  .mentor + .layout .office-stage .office-plan {
+    height: auto;
+  }
+  .mentor + .layout .center {
+    gap: 0.5rem;
+  }
+  .mentor + .layout .context button {
+    padding: 0.4rem 0.65rem;
+  }
+  .mentor + .layout .context {
+    gap: 0.4rem;
+  }
+  .mentor + .layout .context > span {
+    font-size: 0.92rem;
+  }
+  .mentor + .layout .right .details {
+    gap: 0.65rem;
+  }
+  .mentor + .layout .right .message {
+    padding: 0.75rem;
+  }
+  .mentor + .layout .right .employee {
+    gap: 0.65rem;
+  }
+  .mentor + .layout .right .employee svg {
+    width: 36px;
+    height: 36px;
+  }
+  .mentor + .layout .right .subtabs button {
+    padding: 0.58rem 0.25rem;
+  }
+  .mentor + .layout .right h3 {
+    margin-bottom: 0.2rem;
+  }
+}
+@media (max-width: 720px) {
+  .mentor {
+    padding: 0.6rem 0.75rem;
+    gap: 0.3rem 0.6rem;
+  }
+  .mentor p {
+    font-size: 0.92rem;
+  }
+  .status {
+    padding: 0.45rem 0;
+  }
+  .mentor + .layout .center .office-plan {
+    min-height: 0;
+  }
+  .mentor + .layout .desktop .scene {
+    padding: 2.4rem 0 3.3rem;
+  }
+  .mentor + .layout .desktop .monitorArt {
+    min-height: 150px;
+  }
+}
+@media (max-width: 960px) {
+  .mentor
+    + .layout
+    .office-stage
+    .office-shortcuts:has(button:nth-child(6):last-child) {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .monitorArt .shortcuts {
+    padding: 0.35rem;
+    gap: 0.28rem;
+  }
+  .monitorArt .shortcuts button {
+    padding: 0.34rem 0.1rem;
+    gap: 0.18rem;
+    font-size: 0.81rem;
+  }
+  .monitorArt .shortcuts button svg {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+  .mentor + .layout .right .ticketActions {
+    gap: 0.4rem;
+  }
+  .mentor + .layout .right .ticketActions button {
+    padding: 0.65rem;
+  }
+}
+@media (max-width: 720px) {
+  .mentor > svg {
+    max-width: 38px;
+    max-height: 38px;
+  }
+  .mentor + .layout .desktop .monitorArt,
+  .monitorArt {
+    min-height: 180px;
+  }
+  .mentor + .layout .desktop .scene {
+    padding-bottom: 2.9rem;
+  }
+  .mentor + .layout .desktop .bench {
+    padding: 0.55rem;
+  }
+  .mentor + .layout .desktop .bench button {
+    padding: 0.65rem;
+  }
+  .mentor + .layout .right .details {
+    padding: 0.75rem;
+  }
+  .mentor + .layout .right .message {
+    font-size: 0.96rem;
+    line-height: 1.43;
+  }
+  .mentor + .layout .right .details p {
+    line-height: 1.4;
+  }
+  .mentor + .layout .right .details .employee {
+    margin: 0;
+  }
+  .mentor + .layout .right .details .ticketActions button:first-child {
+    min-height: 44px;
+  }
+}
+@media (min-width: 961px) {
+  .monitorArt {
+    min-height: 15rem;
+  }
+  .monitorArt .shortcuts {
+    padding: 0.75rem;
+    gap: 0.45rem;
+  }
+  .monitorArt .shortcuts button {
+    padding: 0.55rem 0.35rem;
+    gap: 0.3rem;
+  }
+}
+@media (max-width: 960px) {
+  .monitorArt {
+    min-height: 11.5rem;
+  }
+  .mentor + .layout .desktop .monitorArt {
+    min-height: 11.5rem;
+  }
+}
+@media (max-width: 720px) {
+  .mentor + .layout .desktop .scene {
+    padding-bottom: 2.8rem;
+  }
+}

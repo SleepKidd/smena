@@ -1,6 +1,6 @@
 import { reason, solution, type State } from "./sim";
 import type { Day } from "./types";
-// A short explanation must refer to the current case. We don't grade grammar or require a template.
+// Проверяем связь с текущей заявкой, а не грамматику и не точное совпадение с шаблоном.
 const words = (s: string) =>
   s
     .toLowerCase()
