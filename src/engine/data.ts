@@ -1,3 +1,4 @@
+import { deskFor } from "./desks";
 import type { Day } from "./types";
 import type { State } from "./sim";
 import type { SqlJsStatic } from "sql.js";
@@ -17,7 +18,7 @@ const result = (
 const csv = (source: string, delimiter = ",") =>
   source.split("\n").map((line) => line.split(delimiter));
 
-// A tiny read-only training database. Only the three fixed predicates are accepted.
+// Учебная база только для чтения. Допустимы три условия выборки.
 let sqlite: SqlJsStatic | undefined;
 let loading: Promise<void> | undefined;
 export function loadDatabase() {
@@ -95,20 +96,82 @@ export function sameOrders(a: string[][], b: string[][]) {
     sum(a) === sum(b)
   );
 }
-function orders(s: State, i: number): Preview {
+function warehouse(s: State, i: number): Preview {
+  const [mode, template, filter] = s.tasks.map((a) => a.value);
+  const rights = mode === "Рабочий режим";
+  const catalog = Array.from({ length: 25 }, (_, n) => [
+    "В-" + (700 + n),
+    "Продажа",
+  ]);
+  const sample = ["Т-26", "Пробная"];
+  const canWrite = rights || mode === "Запись всем сотрудникам";
+  const entries =
+    canWrite && filter !== "Удалить пробную запись из базы"
+      ? [...catalog, sample]
+      : catalog;
+  const saved = entries.some((row) => row[0] === sample[0]);
+  const issued = saved && template === "Стандартный";
+  const output =
+    filter === "Только реальные выдачи"
+      ? entries.filter((row) => row[1] !== "Пробная")
+      : entries;
+  if (i === 0)
+    return result(
+      "Пробная выдача · " + (saved ? "записана" : "нет записи"),
+      [
+        ["Профиль", "Чтение", "Запись"],
+        ["Оператор", "Да", canWrite ? "Да" : "Нет"],
+        [
+          "Наблюдатель",
+          "Да",
+          mode === "Запись всем сотрудникам" ? "Да" : "Нет",
+        ],
+      ],
+      rights && saved,
+    );
+  if (i === 1)
+    return result(
+      "Очередь печати",
+      [
+        ["Документ", "Номер", "Дата"],
+        ...(issued ? [["Квитанция", sample[0], "Сегодня"]] : []),
+      ],
+      issued,
+    );
+  return result(
+    "Сводка · " +
+      output.length +
+      " строк. Журнал · " +
+      entries.length +
+      " строк.",
+    [["Заказ", "Тип"], ...output],
+    issued &&
+      saved &&
+      output.length === 25 &&
+      output.every((row) => row[1] === "Продажа"),
+  );
+}
+function orders(day: Day, s: State, i: number): Preview {
   const journal = Array.from({ length: 42 }, (_, n) => [
     String(401 + n),
     String(2 + (n % 3)),
   ]);
   const [route, report, backup, audit] = s.tasks.map((a) => a.value);
+  const previous = journal.slice(0, 37);
   const shared =
-    route === "Через служебный сегмент" && s.adapter && s.site ? journal : [];
+    route === "Через служебный сегмент" && s.pc[deskFor(day, 0)].devices.network
+      ? journal
+      : [];
   const reportRows =
-    report === "Каждый рабочий день" && s.site ? journal : journal.slice(0, 37);
+    report === "Каждый рабочий день" && s.pc[deskFor(day, 1)].devices.network
+      ? journal.map((row) => [...row])
+      : previous;
   const copy =
     backup === "Резерв B"
       ? (JSON.parse(JSON.stringify(journal)) as string[][])
-      : [];
+      : backup === "Архив A"
+        ? previous
+        : [];
   const titles = [
     "Общий список",
     "Отчёт второго офиса",
@@ -194,6 +257,8 @@ export function preview(
 ): Preview | undefined {
   const value = s.tasks[i].value;
   switch (day.id) {
+    case 75:
+      return warehouse(s, i);
     case 91: {
       const source = "товар;место;коробки\nчай;А2;6";
       const delimiters: Record<string, string> = {
@@ -416,7 +481,7 @@ export function preview(
     case 105:
       return restore(s, i);
     case 150:
-      return orders(s, i);
+      return orders(day, s, i);
   }
 }
 export function dataCheck(day: Day, s: State, i: number): boolean {

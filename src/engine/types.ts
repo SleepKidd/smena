@@ -1,4 +1,11 @@
 export type Task = {
+  brief?: {
+    goal: string;
+    proof: string;
+    probe: string;
+    question: string;
+    example?: string;
+  };
   person: string;
   role: string;
   message: string;

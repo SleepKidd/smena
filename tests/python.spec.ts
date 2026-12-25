@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { jump } from "./helpers";
+import { jump, openTask, resume } from "./helpers";
 import days from "../src/days/c6";
 
 test.describe("Редактор Python", () => {
@@ -8,7 +8,15 @@ test.describe("Редактор Python", () => {
     page,
   }) => {
     await jump(page, 84);
+    await page.setViewportSize({ width: 1440, height: 960 });
+    const day = days.find((d) => d.id === 84)!;
+    await openTask(page, day, 0);
     const editor = page.getByLabel("Код Python");
+    if (day.id === 84)
+      await page.screenshot({
+        path: "test-results/84-python.png",
+        fullPage: true,
+      });
     const output = page.locator(".editor > pre");
     const check = page.getByRole("button", {
       name: "Проверить код",
@@ -30,6 +38,7 @@ test.describe("Редактор Python", () => {
     await editor.fill(script.solution);
     await expect(page.getByText("Сохранено", { exact: true })).toBeVisible();
     await page.reload();
+    await resume(page, 84);
     await expect(editor).toHaveValue(script.solution);
     await check.click();
     await expect(output).toContainText("Проверки: 5 из 5", { timeout: 20000 });
@@ -37,7 +46,7 @@ test.describe("Редактор Python", () => {
     await expect(output).toContainText("Склад: 2");
     await verify.click();
     await page
-      .getByLabel("Причина и решение")
+      .getByLabel("Как работает программа")
       .fill("Отобрал открытые заявки, посчитал их по отделам и сверил итог.");
     await page.getByRole("button", { name: "Закрыть заявку" }).click();
     await expect(page.getByRole("dialog")).toContainText("Отчёт за неделю");
@@ -47,6 +56,7 @@ test.describe("Редактор Python", () => {
     page,
   }) => {
     await jump(page, 76);
+    await openTask(page, days[0], 0);
     const editor = page.getByLabel("Код Python");
     const output = page.locator(".editor > pre");
     const start = page.getByRole("button", { name: "Запустить", exact: true });

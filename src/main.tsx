@@ -1,3 +1,10 @@
+import { milestones, nextShift } from "./engine/company";
+import { Menu, Mentor, type Guide } from "./ui/Menu";
+import { Printer } from "./ui/Printer";
+import { deskFor } from "./engine/desks";
+import { draft } from "./engine/report";
+import { reason, solution } from "./engine/sim";
+import { brief, pcLabel } from "./engine/investigation";
 import { Computer } from "./ui/Computer";
 import {
   useCallback,
@@ -40,6 +47,7 @@ import type { Day } from "./engine/types";
 import { Office } from "./ui/Office";
 import { Details, Work, Queue } from "./ui/Work";
 import "./style.css";
+import "./game.css";
 const NetworkView = lazy(() => import("./ui/Network"));
 const tabs = [
   ["Смена", Layers],
@@ -63,6 +71,11 @@ type Screen =
   | "Термин"
   | "Пауза"
   | "Ошибка"
+  | "Событие"
+  | "Как играть"
+  | "Загрузка"
+  | "Новая игра"
+  | "Подтвердить сброс"
   | "Перезапуск";
 function Modal({
   title,
@@ -96,15 +109,29 @@ function App() {
   const [days, setDays] = useState<Day[]>([]);
   const [error, setError] = useState("");
   const [page, setPage] = useState<Screen>();
-  const [tab, setTab] = useState(0);
-  const [mobile, setMobile] = useState(1);
+  const [tab, setTab] = useState(1);
+  const [menu, setMenu] = useState(true);
+  const [hasSave, setHasSave] = useState(false);
+  const [guide, setGuide] = useState<Guide>(0);
+  const [detail, setDetail] = useState(0);
+  const [focus, setFocus] = useState(false);
+  const [section, setSection] = useState(0);
+  const [showBrief, setShowBrief] = useState(true);
+  const [lastDesk, setLastDesk] = useState(0);
+
+  const updateGuide = (n: Guide) => {
+    setGuide(n);
+    localStorage.setItem("smena-intro", String(n));
+  };
+  const [resetKey, resetDetails] = useState(0);
+  const [mobile, setMobile] = useState(2);
   const [hide, setHide] = useState([false, false]);
   const [prefs, setPrefs] = useState({
     theme: localStorage.theme || "dark",
     size: localStorage.size || "16",
     motion: localStorage.motion === "off",
-    left: localStorage.left || "260",
-    right: localStorage.right || "342",
+    left: localStorage.left || "224",
+    right: localStorage.right || "320",
   });
   const [catalog, setCatalog] = useState<Day[]>([]);
   const [group, setGroup] = useState(0);
@@ -145,23 +172,29 @@ function App() {
         setDays(list);
         const current = data ?? fresh(start(list[0]));
         setGroup(chapter((current.replay ?? current.current).id));
-        if (data) {
-          setSave(data);
-          setSaved(true);
-          setOffice(
-            list.find((d) => d.id === (data.replay ?? data.current).id)?.tasks[
-              (data.replay ?? data.current).selected
-            ].office ?? 1,
-          );
-        } else update(current);
+        const active = current.replay ?? current.current;
+        const d = list.find((x) => x.id === active.id)!;
+        const n = active.desk ?? deskFor(d, active.selected);
+        setSave(current);
+        setSaved(!!data);
+        setHasSave(!!data);
+        setDesk(n);
+        setLastDesk(n);
+        setOffice(n >= 8 ? 2 : 1);
+        setTab(active.screen ?? 1);
+        const step = Number(localStorage.getItem("smena-intro"));
         if (
-          complete(
-            list.find((d) => d.id === (current.replay ?? current.current).id)!,
-            current.replay ?? current.current,
-          )
-        )
-          setPage("Разбор");
-        if (!data && window.innerWidth < 961) setMobile(2);
+          data &&
+          active.id === 1 &&
+          !active.tasks[0].closed &&
+          [1, 2, 3].includes(step)
+        ) {
+          setGuide(step as Guide);
+          setMenu(false);
+          setShowBrief(step !== 1);
+          setTab(step === 3 ? 0 : 1);
+          setMobile(step === 2 ? 2 : 1);
+        }
       })
       .catch(() =>
         setError(
@@ -184,7 +217,7 @@ function App() {
       all()
         .then(setCatalog)
         .catch(() => tell("Не удалось загрузить каталог. Открой его ещё раз."));
-  }, [page]);
+  }, [page, menu, hasSave]);
   useEffect(() => {
     const routes: Record<string, Screen> = {
       calendar: "Календарь",
@@ -207,24 +240,47 @@ function App() {
         !day ||
         !save ||
         !s ||
-        complete(day, s) ||
+        (complete(day, s) && action.type !== "screen") ||
         (action.type === "inspect" && s.tasks[s.selected].seen)
       )
         return;
       const next = apply(day, s, action);
-      if (["change", "volume", "adapter", "site", "pc"].includes(action.type))
+      if (
+        [
+          "change",
+          "volume",
+          "adapter",
+          "site",
+          "pc",
+          "print",
+          "autoDNS",
+          "appSound",
+          "audioDevice",
+        ].includes(action.type)
+      )
         setUndo((prev) => [...prev.slice(-19), s]);
       if (action.type === "select") {
         setOffice(day.tasks[action.number]?.office ?? 1);
-        setTab(0);
+        setTab(1);
+        setDesk(deskFor(day, action.number));
+        setLastDesk(deskFor(day, action.number));
+        setDetail(0);
+        setShowBrief(true);
+      }
+      if (action.type === "inspect" || action.type === "compare") {
+        setDetail(1);
+        setShowBrief(true);
       }
       if (action.type === "verify") {
+        setDetail(1);
+        setShowBrief(true);
+        if (guide) updateGuide(0);
         setMobile(2);
         if (window.innerWidth <= 960) window.scrollTo(0, 0);
       }
       update({ ...save, [save.replay ? "replay" : "current"]: next });
     },
-    [day, save, s, update],
+    [day, save, s, update, guide],
   );
   if (!day || !save || !s)
     return (
@@ -246,21 +302,49 @@ function App() {
       if (location.hash)
         window.history.replaceState(null, "", location.pathname);
       setUndo([]);
-      setDesk(0);
-      setTab(0);
-      setMobile(1);
+      const d = list.find((x) => x.id === active.id)!;
+      const n = active.desk ?? deskFor(d, active.selected);
+      setDesk(n);
+      setLastDesk(n);
+      setTab(active.screen ?? 1);
+      setDetail(0);
+      setFocus(false);
+      setShowBrief(true);
+      setMenu(false);
+      setHasSave(true);
+      updateGuide(0);
+      setMobile(2);
       setOffice(
         list.find((d) => d.id === active.id)?.tasks[active.selected].office ??
           1,
       );
+      setOffice(n >= 8 ? 2 : 1);
       update(data);
+      if (complete(d, active)) setPage("Разбор");
     } catch {
       tell("Не удалось загрузить смену. Попробуй ещё раз.");
     } finally {
       setBusy(false);
     }
   };
+  const startGame = (training = false) => {
+    if (!hasSave) {
+      update(save);
+      setHasSave(true);
+    }
+    setMenu(false);
+    setPage(undefined);
+    setShowBrief(hasSave && !training);
+    setMobile(hasSave && !training && tab === 1 ? 2 : 1);
+    setDetail(0);
+    if (training || !hasSave) {
+      updateGuide(1);
+      setTab(1);
+    }
+    if (hasSave && full && !training) setPage("Разбор");
+  };
   const finish = () => {
+    if (s.tasks[s.selected].closed) return;
     const next = apply(day, s, { type: "close" });
     if (!next.tasks[s.selected].closed) return;
     if (complete(day, next)) {
@@ -277,6 +361,7 @@ function App() {
     } else {
       update({ ...save, [replay ? "replay" : "current"]: next });
       tell("Заявка закрыта. Выбери следующую.");
+      setDetail(1);
       setMobile(0);
     }
   };
@@ -293,13 +378,7 @@ function App() {
       const next = await load(day.id + 1);
       await open({
         ...save,
-        current: start(
-          next.find((d) => d.id === day.id + 1)!,
-          s.backup ||
-            day.tasks.some(
-              (t, i) => t.key === "backupPlan" && s.tasks[i].value === t.target,
-            ),
-        ),
+        current: nextShift(s, next.find((d) => d.id === day.id + 1)!),
         checkpoint: undefined,
       });
     } catch {
@@ -311,9 +390,11 @@ function App() {
       setPage("Разбор");
       return;
     }
-    setDesk(0);
     send({ type: "select", number: i });
-    setMobile(1);
+    setMobile(2);
+    setFocus(false);
+    setShowBrief(true);
+    if (guide === 1) updateGuide(2);
   };
   const go = (p: Screen | undefined) => {
     const hash = (
@@ -328,12 +409,85 @@ function App() {
     else if (location.hash)
       window.history.replaceState(null, "", location.pathname);
     setPage(p);
-    if (!p) setTab(0);
+
     setFilter("");
   };
-  const restore = (state: State) =>
+  const restore = (state: State) => {
+    const n = state.desk ?? deskFor(day, state.selected);
+    setDesk(n);
+    setLastDesk(n);
+    setOffice(n >= 8 ? 2 : 1);
+    setTab(state.screen ?? 1);
+    setDetail(0);
+    setMobile(state.screen && state.screen !== 1 ? 1 : 2);
+    resetDetails((n) => n + 1);
     update({ ...save, [replay ? "replay" : "current"]: state });
+  };
   const props = { day, s, send, term: () => setPage("Термин") };
+  const activeDesk = deskFor(day, s.selected);
+  const switchTab = (next: number, n = activeDesk) => {
+    setTab(next);
+    setDesk(n);
+    setLastDesk(n);
+    setOffice(n >= 8 ? 2 : 1);
+    setMobile(1);
+    send({ type: "screen", number: next, desk: n });
+    if (window.innerWidth <= 960) window.scrollTo(0, 0);
+  };
+  const openDesk = (n = activeDesk) => {
+    if (n === activeDesk) {
+      switchTab(0, n);
+      if (guide === 2) updateGuide(3);
+    } else {
+      const match = day.tasks.findIndex(
+        (_, i) => deskFor(day, i) === n && !s.tasks[i].closed,
+      );
+      if (match >= 0 && !guide) {
+        const selected = apply(day, s, { type: "select", number: match });
+        update({
+          ...save,
+          [replay ? "replay" : "current"]: apply(day, selected, {
+            type: "screen",
+            number: 0,
+            desk: n,
+          }),
+        });
+        setTab(0);
+        setDesk(n);
+        setLastDesk(n);
+        setOffice(n >= 8 ? 2 : 1);
+        setMobile(1);
+        setDetail(0);
+        setShowBrief(true);
+      } else {
+        setSection(0);
+        switchTab(5, n);
+      }
+    }
+  };
+  const reveal = () => {
+    setShowBrief(true);
+    setFocus(false);
+    setHide([false, false]);
+    setDetail(0);
+    setMobile(2);
+    if (guide === 1) updateGuide(2);
+    if (window.innerWidth <= 960) window.scrollTo(0, 0);
+  };
+  const train = () => {
+    if (day.id === 1 && !full && !replay) startGame(true);
+    else {
+      void load(1)
+        .then((list) =>
+          open({ ...save, replay: start(list[0]), checkpoint: undefined }),
+        )
+        .then(() => {
+          updateGuide(1);
+          setShowBrief(false);
+          setMobile(1);
+        });
+    }
+  };
   const full = complete(day, s);
   const report = (d: Day, state: State) => (
     <div className="report">
@@ -348,13 +502,19 @@ function App() {
             {t.person} · {t.check}
           </h3>
           <p>
-            <strong>Причина:</strong> {t.cause}
+            <strong>Причина:</strong> {reason(d, state, i)}
           </p>
           <p>
-            <strong>Решение:</strong> {t.lesson}
+            <strong>Решение:</strong> {solution(d, state, i)}
           </p>
           <p className="ok">
             <Check size={16} /> {t.success}
+          </p>
+          <p>
+            <strong>Наблюдения:</strong> {draft(d, state, i).before}
+          </p>
+          <p>
+            <strong>Действия:</strong> {draft(d, state, i).changes}
           </p>
           <p>Твоя запись: {state.tasks[i].note}</p>
           <small>
@@ -382,12 +542,14 @@ function App() {
         .map((t) => [t.term, t]),
     ).values(),
   ];
-  const scene = (id: number) => {
+  const scene = (id: number, variant?: "meeting" | "device") => {
     const d = catalog.find((d) => d.id === id);
     if (d)
       open({
         ...save,
-        replay: start(d, save.history[id - 1]?.backup),
+        replay: save.history[id - 2]
+          ? nextShift(save.history[id - 2], d)
+          : start(d, save.history[id - 1]?.backup, variant),
         checkpoint: undefined,
       });
   };
@@ -421,202 +583,319 @@ function App() {
         } as React.CSSProperties
       }
     >
-      <header>
-        <button className="brand" onClick={() => go(undefined)}>
-          <img src={import.meta.env.BASE_URL + "favicon.svg"} alt="" />
-          Смена
-        </button>
-        <nav>
-          {tabs.map(([name, Icon], i) => (
+      {menu ? (
+        <Menu
+          day={day}
+          s={s}
+          continuing={hasSave}
+          start={() => startGame()}
+          open={go}
+          guide={train}
+        />
+      ) : (
+        <>
+          <header>
             <button
-              key={name}
-              onClick={() => go(i ? (name as Screen) : undefined)}
-              className={page === name || (!page && !i) ? "active" : ""}
+              className="brand"
+              title="Главное меню"
+              onClick={() => {
+                setMenu(true);
+                setPage(undefined);
+                updateGuide(0);
+              }}
             >
-              <Icon size={18} />
-              {name}
+              <img src={import.meta.env.BASE_URL + "favicon.svg"} alt="" />
+              Смена
             </button>
-          ))}
-        </nav>
-        <div className="headright">
-          <small className="saved">
-            <Check size={15} />
-            {saved ? "Сохранено" : "Сохраняю…"}
-          </small>
-          <button
-            className="icon"
-            title="Настройки"
-            onClick={() => go("Настройки")}
-          >
-            <Settings />
-          </button>
-          <span className="profile" title="Стажёр">
-            СТ
-          </span>
-        </div>
-      </header>
-      <div className="status">
-        <div>
-          <div className="row">
-            <span className="shift">
-              Смена {day.id} <span>из 150</span>
-            </span>
-            <i /> <span>{chapters[chapter(day.id)]}</span>
-            {replay && <b>Повтор</b>}
-          </div>
-          <div className="progress">
-            <div
-              style={{ width: (100 * (day.id - 1 + Number(full))) / 150 + "%" }}
-            />
-          </div>
-        </div>
-        <div className="row">
-          <small className="time">
-            <Clock3 size={16} />
-            {duration(day.id)} мин
-          </small>
-          {full ? (
-            <button className="primary" onClick={() => go("Разбор")}>
-              Разбор
-            </button>
-          ) : (
-            <button className="ghost" onClick={() => go("Пауза")}>
-              Ⅱ  Пауза
-            </button>
-          )}
-          {replay && <button onClick={advance}>Выйти</button>}
-        </div>
-      </div>
-      <main
-        className={
-          "layout m" +
-          mobile +
-          (hide[0] ? " noleft" : "") +
-          (hide[1] ? " noright" : "")
-        }
-      >
-        {!hide[0] && (
-          <aside className="left">
-            <Queue day={day} s={s} select={select} />
-          </aside>
-        )}
-        <div className="center">
-          <div className="toolbar">
-            <button
-              className="icon collapse"
-              title="Панель заявок"
-              onClick={() => setHide([!hide[0], hide[1]])}
-            >
-              <PanelLeft />
-            </button>
-            {tools.map(([name, Icon], i) => (
+            <nav>
+              {tabs.map(([name, Icon], i) => (
+                <button
+                  key={name}
+                  onClick={() => go(i ? (name as Screen) : undefined)}
+                  className={page === name || (!page && !i) ? "active" : ""}
+                >
+                  <Icon size={18} />
+                  {name}
+                </button>
+              ))}
+            </nav>
+            <div className="headright">
+              <small className="saved">
+                <Check size={15} />
+                {saved ? "Сохранено" : "Сохраняю…"}
+              </small>
               <button
-                key={name}
-                title={name}
-                className={tab === i || (tab === 5 && i === 0) ? "active" : ""}
-                onClick={() => setTab(i)}
+                className="icon"
+                title="Настройки"
+                onClick={() => go("Настройки")}
               >
-                <Icon size={17} />
-                <span>{name}</span>
+                <Settings />
               </button>
-            ))}
-            <button
-              className="icon collapse"
-              title="Панель деталей"
-              onClick={() => setHide([hide[0], !hide[1]])}
-            >
-              <PanelRight />
-            </button>
-          </div>
-          {(tab < 2 || tab === 5) && (
-            <>
-              <Office
-                day={day.id}
-                office={office}
-                person={t.person}
-                open={(n) => {
-                  setDesk(n + (office - 1) * 8);
-                  setTab(5);
-                  send({ type: "visit", value: "ПК " + (n + 1) });
-                }}
-              />
-              {day.id >= 136 && (
-                <div className="row">
-                  {[1, 2].map((n) => (
-                    <button
-                      key={n}
-                      onClick={() => {
-                        setOffice(n);
-                        setDesk((n - 1) * 8);
-                      }}
-                    >
-                      Офис {n}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {tab === 5 ? (
-                <>
-                  <button onClick={() => setTab(0)}>Вернуться к заявке</button>
-                  <Computer {...props} desk={desk} />
-                </>
-              ) : tab === 0 ? (
-                <Work {...props} />
+            </div>
+          </header>
+          <div className="status">
+            <div>
+              <div className="row">
+                <span className="shift">
+                  Смена {day.id} <span>из 150</span>
+                </span>
+                <i /> <span>{chapters[chapter(day.id)]}</span>
+                {replay && <b>Повтор</b>}
+              </div>
+              <div className="progress">
+                <div
+                  style={{
+                    width: (100 * (day.id - 1 + Number(full))) / 150 + "%",
+                  }}
+                />
+              </div>
+            </div>
+            <div className="row">
+              <small className="time">
+                <Clock3 size={16} />
+                {duration(day.id)} мин
+              </small>
+              {full ? (
+                <button className="primary" onClick={() => go("Разбор")}>
+                  Разбор
+                </button>
               ) : (
-                <div className="work">
-                  <h2>{day.news}</h2>
-                  <p>{day.goal}</p>
+                <button className="ghost" onClick={() => go("Пауза")}>
+                  Ⅱ  Пауза
+                </button>
+              )}
+              {replay && <button onClick={advance}>Выйти</button>}
+            </div>
+          </div>
+          {guide > 0 && (
+            <Mentor
+              step={guide}
+              skip={() => {
+                reveal();
+                updateGuide(0);
+              }}
+            />
+          )}
+          <main
+            className={
+              "layout m" +
+              mobile +
+              (hide[0] || focus || guide === 1 ? " noleft" : "") +
+              (hide[1] || focus || !showBrief ? " noright" : "")
+            }
+          >
+            {!hide[0] && !focus && guide !== 1 && (
+              <aside className="left">
+                <Queue day={day} s={s} select={select} />
+              </aside>
+            )}
+            <div className="center">
+              <div className="toolbar">
+                <button
+                  className="icon collapse"
+                  title="Панель заявок"
+                  onClick={() => {
+                    setFocus(false);
+                    setHide([!hide[0], hide[1]]);
+                  }}
+                >
+                  <PanelLeft />
+                </button>
+                {tools.map(([name, Icon], i) => (
                   <button
-                    className="primary"
-                    onClick={() => {
-                      setDesk((office - 1) * 8);
-                      setTab(5);
-                    }}
+                    key={name}
+                    title={name}
+                    className={
+                      tab === i || (tab === 5 && i === 0) ? "active" : ""
+                    }
+                    onClick={() =>
+                      i === 0
+                        ? openDesk()
+                        : switchTab(i, i === 1 ? lastDesk : activeDesk)
+                    }
                   >
-                    Открыть ПК · {t.person}
+                    <Icon size={17} />
+                    <span>{name}</span>
+                  </button>
+                ))}
+                <button
+                  title="Развернуть инструмент"
+                  className="icon collapse"
+                  aria-pressed={focus}
+                  onClick={() => setFocus(!focus)}
+                >
+                  <Layers />
+                </button>
+                <button
+                  className="icon collapse"
+                  title="Панель деталей"
+                  onClick={() => {
+                    setFocus(false);
+                    setShowBrief(true);
+                    setHide([hide[0], !hide[1]]);
+                  }}
+                >
+                  <PanelRight />
+                </button>
+              </div>
+              {tab !== 1 && (
+                <div className="context">
+                  <button onClick={() => switchTab(1, lastDesk)}>
+                    <MapIcon size={16} />К офису
+                  </button>
+                  <span>{brief(t).goal}</span>
+                  <button onClick={reveal}>
+                    <MessageSquare size={16} />
+                    Переписка
                   </button>
                 </div>
               )}
-            </>
-          )}
-          {tab >= 2 && tab < 5 && (
-            <Suspense fallback="Открываю инструмент…">
-              <NetworkView {...props} tab={tab} />
-            </Suspense>
-          )}
-        </div>
-        {!hide[1] && (
-          <aside className="right">
-            <Details
-              key={day.id + "-" + s.selected}
-              {...props}
-              finish={finish}
-            />
-          </aside>
-        )}
-      </main>
-      <div className="mobile">
-        {(
-          [
-            ["Очередь", Inbox],
-            ["Инструмент", Monitor],
-            ["Заявка", MessageSquare],
-          ] as const
-        ).map(([v, I], i) => (
-          <button
-            key={v}
-            className={i === mobile ? "active" : ""}
-            onClick={() => {
-              setMobile(i);
-              setHide([false, false]);
-              window.scrollTo(0, 0);
-            }}
-          >
-            <I />
-            {v}
-          </button>
-        ))}
-      </div>
+              {tab === 1 && (
+                <>
+                  <div className="mapbar">
+                    <button
+                      className={"taskLink " + (guide === 1 ? "highlight" : "")}
+                      onClick={reveal}
+                    >
+                      <Inbox size={19} />
+                      {guide === 1
+                        ? "Открыть заявку"
+                        : t.person + " · " + pcLabel(activeDesk)}
+                      <ChevronRight size={17} />
+                    </button>
+                    {day.id > 1 && milestones[day.id] && (
+                      <button onClick={() => setPage("Событие")}>
+                        {milestones[day.id]}
+                      </button>
+                    )}
+                    {day.id >= 136 &&
+                      [1, 2].map((n) => (
+                        <button
+                          key={n}
+                          aria-pressed={office === n}
+                          onClick={() => {
+                            setOffice(n);
+                            setLastDesk((n - 1) * 8);
+                            setDesk((n - 1) * 8);
+                            send({
+                              type: "screen",
+                              number: 1,
+                              desk: (n - 1) * 8,
+                            });
+                          }}
+                        >
+                          Офис {n}
+                        </button>
+                      ))}
+                  </div>
+                  <Office
+                    day={day.id}
+                    data={day}
+                    state={s}
+                    office={office}
+                    person={t.person}
+                    activeDesk={desk}
+                    open={(n) => openDesk(n + (office - 1) * 8)}
+                    onPrinter={() => switchTab(6)}
+                    onServer={() => switchTab(4)}
+                  />
+                  {guide === 2 && (
+                    <button
+                      className="primary highlight"
+                      onClick={() => openDesk()}
+                    >
+                      Открыть ПК-03 · Илья Соколов
+                    </button>
+                  )}
+                </>
+              )}
+              {tab === 5 && (
+                <>
+                  <button onClick={() => openDesk()}>Вернуться к заявке</button>
+                  <Computer
+                    key={desk}
+                    {...props}
+                    desk={desk}
+                    initial={section}
+                  />
+                </>
+              )}
+              {tab === 0 && (
+                <Work
+                  {...props}
+                  openPC={(n) => {
+                    setSection(n === 2 ? 3 : n);
+                    switchTab(5);
+                  }}
+                  openTab={(n) => switchTab(n)}
+                  home={() => switchTab(1, desk)}
+                />
+              )}
+              {tab === 6 && (
+                <section className="work">
+                  <Printer {...props} />
+                </section>
+              )}
+              {tab >= 2 && tab < 5 && (
+                <Suspense fallback="Открываю инструмент…">
+                  <NetworkView key={s.selected} {...props} tab={tab} />
+                </Suspense>
+              )}
+            </div>
+            {!hide[1] && !focus && showBrief && (
+              <aside className="right">
+                <Details
+                  key={day.id + "-" + s.selected + "-" + resetKey}
+                  {...props}
+                  open={() => openDesk()}
+                  tab={detail}
+                  show={setDetail}
+                  finish={finish}
+                />
+              </aside>
+            )}
+          </main>
+          <div className="mobile">
+            {(
+              [
+                ["Очередь", Inbox],
+                ["Офис", MapIcon],
+                ["Заявка", MessageSquare],
+                ["Инструмент", Monitor],
+              ] as const
+            ).map(([v, I], i) => (
+              <button
+                key={v}
+                className={
+                  (
+                    i === 0
+                      ? mobile === 0
+                      : i === 2
+                        ? mobile === 2
+                        : mobile === 1 && (i === 1 ? tab === 1 : tab !== 1)
+                  )
+                    ? "active"
+                    : ""
+                }
+                onClick={() => {
+                  setHide([false, false]);
+                  setFocus(false);
+                  if (i === 2) reveal();
+                  else if (i === 1) switchTab(1, lastDesk);
+                  else if (i === 3) {
+                    if (tab === 1) openDesk();
+                    else setMobile(1);
+                  } else setMobile(0);
+                  window.scrollTo(0, 0);
+                }}
+              >
+                <I />
+                {v}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       {error && <div role="alert">{error}</div>}
       {toast && (
         <div className="toast" role="status">
@@ -632,6 +911,93 @@ function App() {
               window.history.replaceState(null, "", location.pathname);
           }}
         >
+          {page === "Событие" && (
+            <>
+              <h3>{milestones[day.id]}</h3>
+              <div className={"story story" + day.id}>
+                <Office
+                  day={day.id}
+                  data={day}
+                  office={day.id === 136 ? 2 : 1}
+                  person={t.person}
+                  preview
+                  open={() => {}}
+                />
+              </div>
+              <p>{day.news}</p>
+              <button className="primary" onClick={() => setPage(undefined)}>
+                К офису
+              </button>
+            </>
+          )}
+          {page === "Как играть" && (
+            <>
+              <h3>От сообщения до решения</h3>
+              <p>
+                Открой заявку, уточни симптомы и найди сотрудника на карте. На
+                его компьютере проверь, что происходит. В журнале сохранятся
+                наблюдения.
+              </p>
+              <p>
+                Измени настройку и повтори действие сотрудника. Когда он
+                подтвердит результат, добавь свой вывод в отчёт.
+              </p>
+              <button className="primary" onClick={train}>
+                {hasSave ? "Повторить обучение" : "Начать игру"}
+              </button>
+            </>
+          )}
+          {page === "Загрузка" && (
+            <>
+              <p>
+                Выбери JSON-файл, экспортированный из «Смены». Успешная загрузка
+                заменит текущий прогресс.
+              </p>
+              <label>
+                Импорт JSON
+                <input
+                  type="file"
+                  accept=".json"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void importSave(f);
+                  }}
+                />
+              </label>
+              {toast && <p role="status">{toast}</p>}
+            </>
+          )}
+          {page === "Новая игра" && (
+            <>
+              <p>
+                Будут удалены пройденные смены, история решений, контрольная
+                точка, код и переписка. Настройки интерфейса сохранятся.
+              </p>
+              <button onClick={exportSave}>Экспорт JSON</button>
+              <button onClick={() => setPage("Подтвердить сброс")}>
+                Перейти к подтверждению
+              </button>
+            </>
+          )}
+          {page === "Подтвердить сброс" && (
+            <>
+              <p>Сбросить всю кампанию и начать с первого дня?</p>
+              <button onClick={() => setPage(undefined)}>Отмена</button>
+              <button
+                onClick={() => {
+                  void load(1)
+                    .then((list) => open(fresh(start(list[0]))))
+                    .then(() => {
+                      setMenu(true);
+                      setHasSave(false);
+                      updateGuide(0);
+                    });
+                }}
+              >
+                Удалить прогресс и начать заново
+              </button>
+            </>
+          )}
           {page === "Термин" && (
             <>
               <h3>{t.term}</h3>
@@ -711,7 +1077,11 @@ function App() {
               </p>
               <button
                 onClick={() => {
-                  restore(start(day, s.backup));
+                  restore(
+                    save.history[day.id - 2]
+                      ? nextShift(save.history[day.id - 2], day)
+                      : start(day, s.backup, s.variant),
+                  );
                   setUndo([]);
                   go(undefined);
                 }}
@@ -758,9 +1128,28 @@ function App() {
                     <p>{d.goal}</p>
                     <small>{d.tasks.map((t) => t.term).join(" · ")}</small>
                     {d.id <= save.history.length ? (
-                      <button onClick={() => scene(d.id)}>Повторить</button>
+                      <>
+                        <button onClick={() => scene(d.id)}>Повторить</button>
+                        {d.id === 1 && (
+                          <>
+                            <button onClick={() => scene(1, "meeting")}>
+                              Практика: другой случай
+                            </button>
+                            <button onClick={() => scene(1, "device")}>
+                              Практика: новое устройство
+                            </button>
+                          </>
+                        )}
+                      </>
                     ) : d.id === save.current.id ? (
-                      <button onClick={() => go(undefined)}>Продолжить</button>
+                      <button
+                        onClick={() => {
+                          setMenu(false);
+                          go(undefined);
+                        }}
+                      >
+                        Продолжить
+                      </button>
                     ) : (
                       <small>Откроется после смены {d.id - 1}</small>
                     )}

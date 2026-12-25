@@ -104,8 +104,8 @@ export function intact(pc: Station): boolean {
       f.content === original,
   );
 }
-export function pcHealthy(s: State): boolean {
-  const pc = s.pc?.[0];
+export function pcHealthy(s: State, desk = 0): boolean {
+  const pc = s.pc?.[desk];
   if (!pc) return true;
   return (
     pc.processes.sync &&
@@ -121,8 +121,6 @@ export function changePC(s: State, action: PcAction): void {
   const { desk } = action;
   const pc = s.pc?.[desk];
   if (!pc) return;
-  const prev = pcHealthy(s);
-  const online = s.adapter;
   const log = (text: string) =>
     s.log.push(
       "ПК " + ((desk % 8) + 1) + (desk >= 8 ? " · Север" : "") + " · " + text,
@@ -204,12 +202,6 @@ export function changePC(s: State, action: PcAction): void {
       file.folder = "Документы";
       log("План смены восстановлен из локальной копии");
       break;
-    }
-  }
-  if (pcHealthy(s) !== prev || online !== s.adapter) {
-    for (const ticket of s.tasks) {
-      ticket.verified = false;
-      ticket.closed = false;
     }
   }
 }

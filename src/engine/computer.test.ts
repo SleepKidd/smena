@@ -7,7 +7,7 @@ import {
   printerReady,
   type PcAction,
 } from "./computer";
-import { start } from "./sim";
+import { apply, start } from "./sim";
 import days from "../days/c1";
 
 const day = days[0];
@@ -30,9 +30,13 @@ describe("Учебные компьютеры", () => {
       expect(pcSchema.safeParse(pcs).success).toBe(false);
     }
   });
-  test("авария процесса сбрасывает проверку, запуск восстанавливает работу", () => {
-    const { s, update } = desk();
-    s.tasks[0].verified = true;
+  test("авария процесса синхронизации не сбрасывает независимую проверку звука", () => {
+    let s = apply(day, start(day), { type: "inspect" });
+    s = apply(day, s, { type: "change", value: "Наушники" });
+    s = apply(day, s, { type: "verify" });
+    const update = (action: PcAction) => {
+      s = apply(day, s, action);
+    };
     update({
       type: "pc",
       desk: 0,
@@ -41,7 +45,7 @@ describe("Учебные компьютеры", () => {
       running: false,
     });
     expect(pcHealthy(s)).toBe(false);
-    expect(s.tasks[0].verified).toBe(false);
+    expect(s.tasks[0].verified).toBe(true);
     update({
       type: "pc",
       desk: 0,

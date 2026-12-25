@@ -1,8 +1,12 @@
+import { deskFor } from "./desks";
 import type { Day } from "./types";
 import type { State } from "./sim";
 export type Link = { label: string; status: string; ok: boolean };
 export function netState(d: Day, s: State) {
-  const v = s.tasks[s.selected].value;
+  const ticket = s.tasks[s.selected];
+  const pc = s.pc[deskFor(d, s.selected)];
+  const adapter = pc.devices.network;
+  const v = ticket.value;
   const chapter = d.id >= 31 && d.id <= 45;
   const id = chapter ? d.id : 0;
   const is = (n: number) => id === n;
@@ -23,7 +27,7 @@ export function netState(d: Day, s: State) {
             : "10.0.0.21";
   const mask = is(33) ? v : "255.255.255.0";
   const gateway = is(34) ? v : "10.0.0.1";
-  const resolver = is(38) ? v : "10.0.0.2";
+  const resolver = is(38) && !ticket.autoDNS ? v : "10.0.0.2";
   const wifi = is(37) || is(40) || (is(45) && s.selected === 2);
   const service = is(33)
     ? "10.0.0.70"
@@ -33,7 +37,7 @@ export function netState(d: Day, s: State) {
         ? "10.0.0.15"
         : "10.0.0.10";
   const physical =
-    s.adapter &&
+    adapter &&
     (!is(31) || v === "Розетка С-04") &&
     (!is(40) || v === "Включить офисный профиль") &&
     (!is(45) || s.selected !== 2 || v === "11");
@@ -66,7 +70,7 @@ export function netState(d: Day, s: State) {
   const links: Link[] = [
     {
       label: "ПК",
-      status: !s.adapter
+      status: !adapter
         ? "Адаптер отключён"
         : !physical
           ? "Нет устойчивого соединения: " + v
@@ -104,13 +108,14 @@ export function netState(d: Day, s: State) {
       label: "Сайт",
       status: !s.site
         ? "Сервер доступен, сайт остановлен"
-        : !s.pc[0].processes.portal
+        : !pc.processes.portal
           ? "Браузер остановлен"
           : "Ресурс доступен · " + service,
-      ok: s.site && s.pc[0].processes.portal,
+      ok: s.site && pc.processes.portal,
     },
   ];
   return {
+    adapter,
     ip,
     mask,
     gateway,
