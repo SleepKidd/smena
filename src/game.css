@@ -624,6 +624,15 @@ aside {
     justify-content: flex-start;
   }
 }
+@media (min-width: 721px) and (max-width: 850px) {
+  header,
+  header nav {
+    gap: 0.3rem;
+  }
+  header nav button {
+    padding-inline: 0.4rem;
+  }
+}
 @media (max-width: 415px) {
   header {
     padding: 0 0.75rem;
