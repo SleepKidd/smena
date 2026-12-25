@@ -1,3 +1,5 @@
+import { pcLabel } from "../engine/investigation";
+import { deskFor, officeStaff } from "../engine/desks";
 import { useState } from "react";
 import {
   AppWindow,
@@ -31,7 +33,13 @@ const sections = [
 ] as const;
 const folders = ["Документы", "Архив", "Корзина"] as const;
 type Folder = (typeof folders)[number];
-type Props = { day: Day; s: State; send: (a: Action) => void; desk: number };
+type Props = {
+  day: Day;
+  s: State;
+  send: (a: Action) => void;
+  desk: number;
+  initial?: number;
+};
 
 function Files({
   pc,
@@ -243,8 +251,8 @@ function Files({
   );
 }
 
-function Desktop({ day, s, send, desk }: Props) {
-  const [section, setSection] = useState(0);
+function Desktop({ day, s, send, desk, initial }: Props) {
+  const [section, setSection] = useState(initial ?? 0);
   const pc = s.pc[desk];
   if (!pc)
     return (
@@ -252,10 +260,10 @@ function Desktop({ day, s, send, desk }: Props) {
         <p>Это место пока не подключено к офису.</p>
       </section>
     );
-  const net = desk === 0 ? s.adapter : pc.devices.network;
-  const connected = desk === 0 ? online(day, s) : net && s.site;
-  const isHealthy =
-    desk === 0 ? pcHealthy(s) && net : net && pc.processes.sync && intact(pc);
+  const net = pc.devices.network;
+  const connected =
+    desk === deskFor(day, s.selected) ? online(day, s) : net && s.site;
+  const isHealthy = pcHealthy(s, desk) && net && connected;
   const switches = (Object.keys(programs) as Program[]).map((program, i) => {
     const running = pc.processes[program];
     const detail =
@@ -315,12 +323,17 @@ function Desktop({ day, s, send, desk }: Props) {
           </span>
           <div>
             <h2>
-              ПК {(desk % 8) + 1} · {desk >= 8 ? "Север" : "Вектор"}
+              {pcLabel(desk)} · {desk >= 8 ? "Север" : "Вектор"}
             </h2>
             <small>
-              {desk === 0
-                ? day.tasks[s.selected].person
-                : "Рабочее место без заявки"}
+              {
+                officeStaff(
+                  day.id,
+                  desk >= 8 ? 2 : 1,
+                  day.tasks[s.selected].person,
+                  day,
+                )[desk % 8]?.name
+              }
             </small>
           </div>
         </div>
@@ -330,16 +343,18 @@ function Desktop({ day, s, send, desk }: Props) {
         </span>
       </div>
       <div className="row">
-        {sections.map(([title, Icon], i) => (
-          <button
-            key={title}
-            aria-pressed={i === section}
-            onClick={() => setSection(i)}
-          >
-            <Icon />
-            {title}
-          </button>
-        ))}
+        {sections.map(([title, Icon], i) =>
+          day.id < 3 && i === 1 ? null : (
+            <button
+              key={title}
+              aria-pressed={i === section}
+              onClick={() => setSection(i)}
+            >
+              <Icon />
+              {title}
+            </button>
+          ),
+        )}
       </div>
       {section === 1 ? (
         <Files pc={pc} desk={desk} send={send} />
@@ -376,5 +391,5 @@ function Desktop({ day, s, send, desk }: Props) {
 }
 
 export function Computer(props: Props) {
-  return <Desktop key={props.desk} {...props} />;
+  return <Desktop key={props.desk + "-" + props.initial} {...props} />;
 }

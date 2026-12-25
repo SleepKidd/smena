@@ -8,6 +8,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import type { Props } from "./Work";
+import { operationAllowed, comparison } from "../engine/investigation";
 import { netState } from "../engine/network";
 export default function NetworkView({
   day,
@@ -16,6 +17,7 @@ export default function NetworkView({
   tab,
 }: Props & { tab: number }) {
   const {
+    adapter,
     ip,
     mask,
     gateway,
@@ -37,7 +39,7 @@ export default function NetworkView({
   useEffect(() => {
     setStep(0);
     setRunning(false);
-  }, [resolver, s.adapter, s.site, s.tasks[s.selected].value, s.selected]);
+  }, [resolver, adapter, s.site, s.tasks[s.selected].value, s.selected]);
   useEffect(() => {
     if (!running) return;
     if (step >= last) {
@@ -60,7 +62,7 @@ export default function NetworkView({
         " · DNS " +
         resolver +
         " · " +
-        (s.adapter ? "подключён" : "отключён"),
+        (adapter ? "подключён" : "отключён"),
       "ping 10.0.0.10": hasRoute
         ? "Ответ от 10.0.0.10 · 2 мс"
         : "Нет связи с сетью",
@@ -135,7 +137,7 @@ export default function NetworkView({
       </div>
       <div className="row">
         <button onClick={() => send({ type: "adapter" })}>
-          Адаптер: {s.adapter ? "включён" : "выключен"}
+          Адаптер: {adapter ? "включён" : "выключен"}
         </button>
         <button onClick={() => send({ type: "site" })}>
           Сайт: {s.site ? "включён" : "выключен"}
@@ -198,17 +200,42 @@ export default function NetworkView({
       <p>
         ПК сотрудника: {ip} · DNS {resolver}
       </p>
-      <p>Соседний ПК: 10.0.0.22 · DNS 10.0.0.2</p>
+      <p>
+        {day.id === 38
+          ? comparison(day, s)[1]
+          : "Соседний ПК: 10.0.0.22 · DNS 10.0.0.2"}
+      </p>
       <p>
         Сервер {service}: {hasRoute ? "доступен по адресу" : "нет связи"}
       </p>
-      {network && (
+      {network && !operationAllowed(day, s) && (
+        <button
+          className="primary"
+          onClick={() =>
+            send({ type: s.tasks[s.selected].seen ? "compare" : "inspect" })
+          }
+        >
+          {s.tasks[s.selected].seen ? "Сравнить настройки" : "Проверить связь"}
+        </button>
+      )}
+      {network && operationAllowed(day, s) && (
         <label>
           {t.key === "dns" ? "Сервер DNS" : t.field}
           <select
-            value={s.tasks[s.selected].value}
-            onChange={(e) => send({ type: "change", value: e.target.value })}
+            value={
+              s.tasks[s.selected].autoDNS
+                ? "Автоматически"
+                : s.tasks[s.selected].value
+            }
+            onChange={(e) =>
+              send(
+                e.target.value === "Автоматически"
+                  ? { type: "autoDNS" }
+                  : { type: "change", value: e.target.value },
+              )
+            }
           >
+            {day.id === 38 && <option>Автоматически</option>}
             {t.options.map((x) => (
               <option key={x}>{x}</option>
             ))}

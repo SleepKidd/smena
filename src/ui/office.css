@@ -1,10 +1,10 @@
 .office-stage {
-  --floor: #213646;
-  --creative: #294959;
-  --sales: #264153;
+  --floor: #28353e;
+  --creative: #314552;
+  --sales: #324650;
   --work-zone: #223b4b;
-  --break-zone: #283f47;
-  --room: #3a4e5e;
+  --break-zone: #3b474b;
+  --room: #41545e;
   --server: #263d4e;
   --server-mat: #294a58;
   --foundation: #243535;
@@ -17,9 +17,9 @@
   --grid: #7295a920;
   --sign: #152b3c;
   --sign-text: #e6f4fa;
-  --map-spot: #233847;
-  --map-ground: #111b25;
-  --map-dot: #789eb125;
+  --map-spot: #222f38;
+  --map-ground: #101923;
+  --map-dot: #789eb114;
   min-width: 0;
   overflow: hidden;
   border-radius: 15px;
@@ -165,4 +165,153 @@
   .office-shortcuts:has(button:nth-child(6):last-child) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+.office-plan {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.office-plan.is-zoomed {
+  touch-action: none;
+  cursor: grab;
+}
+.office-plan.is-zoomed:active {
+  cursor: grabbing;
+}
+.office-plan .map-equipment {
+  outline: none;
+  cursor: pointer;
+}
+.gear-outline {
+  stroke: transparent;
+  stroke-width: 2;
+  fill: transparent;
+}
+.map-equipment:is(:hover, :focus-visible) .gear-outline {
+  fill: #62c5e22b;
+  stroke: var(--accent);
+}
+.map-equipment:focus-visible .gear-outline {
+  stroke-dasharray: 6 3;
+}
+.office-controls {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.office-controls button {
+  font-size: 0.84rem;
+  padding: 0.5rem 0.65rem;
+}
+.office-plan .map-desk:not(.is-active) .seat-id {
+  opacity: 0.7;
+}
+.office-plan .map-desk:not(.is-active):is(:hover, :focus-visible) .seat-id {
+  opacity: 1;
+}
+.office-plan .map-desk.is-active .map-outline {
+  stroke-dasharray: 10 5;
+  stroke-width: 2.2;
+}
+.office-stage.is-preview {
+  background: transparent;
+  border: none;
+  pointer-events: none;
+}
+.office-stage.is-preview .office-plan {
+  max-height: none;
+  background: transparent;
+  min-height: 0;
+}
+.office-stage.is-preview .office-plan .map-desk {
+  cursor: default;
+}
+.office-stage.is-preview .office-plan .room-label {
+  display: none;
+}
+.office-stage:not(.is-preview)
+  .office-plan
+  .map-desk:focus-visible
+  .map-outline {
+  stroke: #f0fbff;
+}
+.office-screen {
+  animation: office-screen-cycle 8s ease-in-out infinite;
+}
+.office-screen path {
+  stroke-dasharray: 32 0;
+  animation: office-screen-lines 6s ease-in-out infinite;
+  animation-delay: inherit;
+}
+.rack-led {
+  animation: office-led 3s ease-in-out infinite;
+}
+.request-pulse {
+  animation: office-request 3s ease-in-out infinite;
+}
+.printed-page {
+  animation: page-out 0.42s ease-out;
+}
+@keyframes office-screen-cycle {
+  0%,
+  62%,
+  100% {
+    opacity: 1;
+  }
+  65%,
+  86% {
+    opacity: 0.58;
+  }
+}
+@keyframes office-screen-lines {
+  0%,
+  46%,
+  100% {
+    stroke-dasharray: 32 0;
+  }
+  52%,
+  84% {
+    stroke-dasharray: 10 3;
+  }
+}
+@keyframes office-led {
+  0%,
+  23%,
+  47%,
+  100% {
+    opacity: 1;
+  }
+  29%,
+  41% {
+    opacity: 0.33;
+  }
+}
+@keyframes office-request {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  45%,
+  58% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes page-out {
+  from {
+    transform: translate(8px, -6px);
+    opacity: 0.2;
+  }
+  to {
+    transform: translate(0);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .office-plan * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+[data-motion="off"] .office-plan * {
+  animation: none !important;
+  transition: none !important;
 }

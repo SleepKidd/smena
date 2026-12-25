@@ -28,7 +28,7 @@ export default function Editor({ s, day, send }: Omit<Props, "term">) {
   }
   return (
     <div className="editor">
-      <p>{day.goal}</p>
+      <p>{day.tasks[s.selected].evidence}</p>
       {Object.entries(c.files).map(([name, value]) => (
         <details key={name}>
           <summary>{name}</summary>

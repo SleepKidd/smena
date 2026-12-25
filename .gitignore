@@ -5,3 +5,4 @@ test-results
 public/pyodide
 *.tsbuildinfo
 .codex/
+generated_images/
