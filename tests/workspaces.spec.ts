@@ -48,6 +48,8 @@ test("Соседний ПК: свой экран и настройки, срав
   await expect(page.locator(".facts")).toContainText("Наушники: Есть / Нет");
   await button(page, "Инструмент").tap();
   await button(page, "Вернуться к заявке").tap();
+  await expect(page.locator(".right .message")).toBeVisible();
+  await button(page, "Открыть ПК-03").tap();
   await expect(page.locator(".stationName")).toContainText("Илья Соколов");
   await button(page, "Посмотреть настройки звука").tap();
   await expect(page.locator(".signal")).toContainText("Подключены");
@@ -70,7 +72,7 @@ test("Смена 38: сравнить с Анной на её ПК, настро
     fullPage: true,
   });
   await button(page, "Записать в выводы").tap();
-  await button(page, "Вернуться к заявке").tap();
+  await button(page, "К рабочему месту ПК-02").tap();
   await expect(button(page, "Закрыть заявку")).toHaveCount(0);
   await page.getByLabel("DNS-сервер ноутбука").selectOption("Автоматически");
   await button(page, "Открыть portal.office и общую папку").tap();

@@ -1,3 +1,4 @@
+import { addDocuments } from "./documents";
 import { printSchema, migratePrint } from "./printing";
 import { initialPC, pcSchema } from "./computer";
 import { complete, ready } from "./sim";
@@ -117,6 +118,14 @@ export function parse(raw: unknown) {
         s.pc[2].devices.headphones = s.pc[0].devices.headphones;
       }
     }
+  }
+  for (const s of [
+    result.current,
+    ...result.history,
+    result.replay,
+    result.checkpoint,
+  ]) {
+    if (s) addDocuments(s);
   }
   return result;
 }

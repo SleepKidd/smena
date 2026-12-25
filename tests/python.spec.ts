@@ -84,3 +84,22 @@ test.describe("Редактор Python", () => {
     });
   });
 });
+test("Выход из редактора не возвращает игрока на старый экран", async ({
+  page,
+}) => {
+  await jump(page, 76);
+  await openTask(page, days[0], 0);
+  await page.getByLabel("Код Python").fill("while True: pass");
+  await page.getByRole("button", { name: "Запустить", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Остановить", exact: true }),
+  ).toBeVisible();
+  await page.getByTitle("Карта офиса", { exact: true }).click();
+  await expect(page.locator(".office-stage")).toBeVisible();
+  await expect(page.locator(".saved")).toHaveText("Сохранено");
+  await page.reload();
+  await resume(page, 76);
+  await expect(page.locator(".office-stage")).toBeVisible();
+  await openTask(page, days[0], 0);
+  await expect(page.getByLabel("Код Python")).toHaveValue("while True: pass");
+});

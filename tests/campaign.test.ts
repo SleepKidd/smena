@@ -110,6 +110,8 @@ function solve(d: Day, backup: boolean, previous?: State) {
         passed: result.passed === d.code.cases.length,
         output: result.output,
       });
+    } else if (d.id === 8) {
+      s = apply(d, s, { type: "sheet", op: "copy", name: "Клиент" });
     } else if (t.key === "printQueue") {
       s = apply(d, s, { type: "print", op: "inspect" });
       for (const job of [2, 3, 4, 5])

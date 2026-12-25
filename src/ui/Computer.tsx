@@ -1,3 +1,5 @@
+import { DocPreview, ProjectFolders } from "./DocumentTools";
+import { documentName, savedCopy } from "../engine/documents";
 import { Workspace } from "./Workspace";
 import { ComparePC } from "./ComparePC";
 import { pcLabel } from "../engine/investigation";
@@ -11,6 +13,7 @@ import {
   Plug,
   Printer,
   FileText,
+  FileSpreadsheet,
   Check,
   TriangleAlert,
 } from "lucide-react";
@@ -33,7 +36,7 @@ const sections = [
   ["Процессы", Activity],
   ["Устройства", Plug],
 ] as const;
-const folders = ["Документы", "Архив", "Корзина"] as const;
+const folders = ["Документы", "Архив", "Корзина", "Загрузки"] as const;
 type Folder = (typeof folders)[number];
 type Props = {
   day: Day;
@@ -48,12 +51,16 @@ function Files({
   pc,
   send,
   desk,
+  taskName,
 }: {
   pc: Station;
+  taskName?: string;
   send: Props["send"];
   desk: number;
 }) {
-  const [folder, setFolder] = useState<Folder>("Документы");
+  const [folder, setFolder] = useState<Folder>(
+    taskName === "договор.pdf" ? "Загрузки" : "Документы",
+  );
   const [selected, setSelected] = useState("");
   const [name, setName] = useState("");
   const [text, setText] = useState("");
@@ -61,6 +68,13 @@ function Files({
   const file = pc.files.find((f) => f.folder === folder && f.name === selected);
   const canEdit = pc.processes.notes && pc.devices.keyboard;
   const open = (name: string, content: string) => {
+    if (
+      name === taskName ||
+      (taskName === "Смета.xlsx" && name === savedCopy(pc)?.name)
+    ) {
+      send({ type: "inspect", fromFiles: true });
+      return;
+    }
     setSelected(name);
     setText(content);
     setNewFile(false);
@@ -87,9 +101,13 @@ function Files({
               leave();
             }}
           >
-            {folders.map((f) => (
-              <option key={f}>{f}</option>
-            ))}
+            {folders
+              .filter(
+                (f) => f !== "Загрузки" || pc.files.some((x) => x.folder === f),
+              )
+              .map((f) => (
+                <option key={f}>{f}</option>
+              ))}
           </select>
         </label>
         <button
@@ -110,20 +128,45 @@ function Files({
           Для редактирования нужен запущенный Блокнот и подключённая клавиатура.
         </p>
       )}
-      <div className="row">
+      <div className="row document-row">
+        {pc.project && folder === "Документы" && (
+          <button
+            className={taskName === "Проект" ? "task-file" : ""}
+            onClick={() => {
+              if (taskName === "Проект")
+                send({ type: "inspect", fromFiles: true });
+              else open("Проект", "");
+            }}
+          >
+            <FolderOpen />
+            Проект
+          </button>
+        )}
         {pc.files
           .filter((f) => f.folder === folder)
           .map((f) => (
             <button
               key={f.name}
+              className={f.name === taskName ? "task-file" : ""}
               aria-pressed={f.name === selected}
               onClick={() => open(f.name, f.content)}
             >
-              <FileText />
+              {f.name.endsWith(".xlsx") ? <FileSpreadsheet /> : <FileText />}
               {f.name}
             </button>
           ))}
       </div>
+      {folder === "Документы" &&
+        taskName === "Смета.xlsx" &&
+        !selected &&
+        !newFile && (
+          <p className="file-tip">
+            {savedCopy(pc)
+              ? "Открой «Смета.xlsx», чтобы сравнить обе версии и проверить результат."
+              : "Нажми «Смета.xlsx», чтобы сравнить цены и сохранить отдельный файл для клиента."}
+          </p>
+        )}
+      {selected === "Проект" && pc.project && <ProjectFolders pc={pc} />}
       {!pc.files.some((f) => f.folder === folder) && <small>Папка пуста</small>}
       {newFile && (
         <form
@@ -173,7 +216,10 @@ function Files({
           </div>
         </form>
       )}
-      {file && (
+      {file && !file.name.endsWith(".txt") && (
+        <DocPreview name={file.name} content={file.content} />
+      )}
+      {file && file.name.endsWith(".txt") && (
         <>
           <label>
             {file.name}
@@ -214,6 +260,7 @@ function Files({
               </>
             )}
             {folders
+              .filter((f) => f !== "Загрузки")
               .filter(
                 (f) =>
                   f !== folder && (folder !== "Корзина" || f === "Документы"),
@@ -276,6 +323,8 @@ export function Computer({
     day.tasks[s.selected].person,
     day,
   )[desk % 8].name;
+  const taskName =
+    desk === active ? documentName(day.id, day.tasks[s.selected]) : undefined;
   const shortcuts = sections.map(([title, Icon], i) =>
     day.id < 3 && i === 1 ? null : (
       <button
@@ -407,7 +456,13 @@ export function Computer({
         {shortcuts}
       </div>
       {section === 1 ? (
-        <Files pc={pc} desk={desk} send={send} />
+        <Files
+          key={taskName}
+          pc={pc}
+          desk={desk}
+          send={send}
+          taskName={taskName}
+        />
       ) : section === 3 ? (
         (Object.keys(devices) as Device[]).map((device) => {
           const active = device === "network" ? net : pc.devices[device];

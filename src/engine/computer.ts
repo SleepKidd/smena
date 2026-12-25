@@ -24,11 +24,17 @@ const fileSchema = z.object({
     .string()
     .min(1)
     .max(48)
-    .regex(/^[\p{L}\p{N} _.-]+\.txt$/u),
+    .regex(/^[\p{L}\p{N} _.-]+\.(?:txt|xlsx|pdf|png|pptx)$/u),
   content: z.string().max(4096),
-  folder: z.enum(["Документы", "Архив", "Корзина"]),
+  folder: z.enum(["Документы", "Архив", "Корзина", "Загрузки"]),
 });
 const stationSchema = z.object({
+  project: z
+    .object({
+      work: z.array(z.string().max(80)).max(8).optional(),
+      delivery: z.array(z.string().max(80)).max(8).optional(),
+    })
+    .optional(),
   processes: z.object({
     sync: z.boolean(),
     portal: z.boolean(),
@@ -44,7 +50,7 @@ const stationSchema = z.object({
   files: z
     .array(fileSchema)
     .min(1)
-    .max(20)
+    .max(32)
     .refine(
       (items) =>
         items.some((f) => f.name === essential) &&
@@ -152,6 +158,7 @@ export function changePC(s: State, action: PcAction): void {
       });
       if (
         !entry.success ||
+        !action.name.endsWith(".txt") ||
         pc.files.length >= 20 ||
         pc.files.some((f) => f.name === action.name) ||
         !pc.processes.notes ||
@@ -166,6 +173,7 @@ export function changePC(s: State, action: PcAction): void {
       const file = pc.files.find((f) => f.name === action.name);
       if (
         !file ||
+        !file.name.endsWith(".txt") ||
         file.folder === "Корзина" ||
         !pc.processes.notes ||
         !pc.devices.keyboard ||
@@ -179,7 +187,8 @@ export function changePC(s: State, action: PcAction): void {
     }
     case "move": {
       const file = pc.files.find((f) => f.name === action.name);
-      if (!file || file.folder === action.folder) return;
+      if (!file || !file.name.endsWith(".txt") || file.folder === action.folder)
+        return;
       file.folder = action.folder;
       log(action.name + " → " + action.folder);
       break;

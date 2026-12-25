@@ -1,3 +1,4 @@
+import { addDocuments } from "./documents";
 import { start, type State } from "./sim";
 import type { Day } from "./types";
 
@@ -15,8 +16,10 @@ export function nextShift(previous: State, day: Day): State {
     if (!next) continue;
     next.files = structuredClone(pc.files);
     next.printCount = pc.printCount;
+    if (pc.project) next.project = structuredClone(pc.project);
   }
 
+  addDocuments(state, day);
   if (previous.id === 57 && previous.tasks.every((t) => t.verified && t.closed))
     state.log.push(
       "Профиль Веры: отдел коммуникаций. Изменять старый каталог больше нельзя.",
