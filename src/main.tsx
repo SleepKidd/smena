@@ -48,6 +48,8 @@ import { Office } from "./ui/Office";
 import { Details, Work, Queue } from "./ui/Work";
 import "./style.css";
 import "./game.css";
+import "./ui/scenes.css";
+import "./ui/tools.css";
 const NetworkView = lazy(() => import("./ui/Network"));
 const tabs = [
   ["Смена", Layers],

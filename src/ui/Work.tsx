@@ -167,24 +167,18 @@ function Desk({
     <section className="desktop">
       <div className="scene">
         <div className="stationName">
-          <Monitor size={17} />
+          <Portrait name={t.person} size={32} />
           {label} · {t.person}
         </div>
         <div className="monitorArt">
           <div className="screenArt">
             <div className="deskbar">
-              <span>Вектор</span>
+              <span>{t.office === 2 ? "Север" : "Вектор"}</span>
               <span>
                 {pc.devices.network ? <Network /> : <TriangleAlert />}
                 {pc.devices.headphones && <Headphones />}
                 <Volume2 />
               </span>
-            </div>
-            <div className="wallpaper">
-              <div className="sun" />
-              <div className="ridge far" />
-              <div className="ridge near" />
-              <div className="reflection" />
             </div>
             <div className="shortcuts">
               <button onClick={() => send({ type: "inspect" })}>
@@ -207,19 +201,7 @@ function Desk({
               )}
             </div>
           </div>
-          <div className="stand" />
-          <div className="base" />
         </div>
-        <div className="keyboardArt" />
-        <div className="mouseArt" />
-        <div className="plant">
-          <i />
-          <i />
-          <i />
-          <i />
-          <i />
-        </div>
-        <div className="cup" />
       </div>
       <div className="bench">
         <div>
@@ -249,13 +231,23 @@ function Sound({ day, s, send, term }: Props) {
     x = audioState(day, s);
   return (
     <>
-      <div className="signal" data-output={x.works ? "ok" : "off"}>
+      <div
+        className="signal"
+        data-connected={x.connected}
+        data-output={x.works ? "ok" : "off"}
+      >
         <div>
           <Mic />
           <span>Микрофон</span>
           <b>Работает</b>
         </div>
-        <div className="pulse" aria-hidden="true">
+        <div
+          className="pulse"
+          data-silent={
+            x.muted || !s.volume || (!x.connected && a.value === "Наушники")
+          }
+          aria-hidden="true"
+        >
           {Array.from({ length: 28 }, (_, j) => (
             <i
               key={j}
@@ -275,6 +267,13 @@ function Sound({ day, s, send, term }: Props) {
           <span>Наушники</span>
           <b>{x.connected ? "Подключены" : "Не найдены"}</b>
         </div>
+      </div>
+      <div
+        role="status"
+        className={"signal-route " + (x.works ? "ok" : "warn")}
+      >
+        <AudioLines size={18} />
+        {x.signal}
       </div>
       <div className="volume">
         <div className="between">
@@ -394,7 +393,12 @@ export function Work(
     <section className="work investigation">
       <div className="workhead">
         <div className="row">
-          <button className="icon" title="К рабочему столу" onClick={home}>
+          <button
+            className="icon"
+            title="К карте офиса"
+            aria-label="К карте офиса"
+            onClick={home}
+          >
             <ArrowLeft />
           </button>
           <div>
