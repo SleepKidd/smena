@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 
 function hash(name: string) {
   let key = 9871;
@@ -40,9 +40,45 @@ const backgrounds = [
   "#80b2bc",
 ];
 const skinColors = ["#e5ad86", "#f8c5a0", "#facba8", "#cf956b", "#e7ad89"];
+const team = [
+  "Андрей Волков",
+  "Илья Соколов",
+  "Анна Котова",
+  "Вера Фомина",
+  "Павел Орлов",
+  "Мария Лукина",
+  "Роман Фёдоров",
+  "Лидия Савина",
+  "Илья Миронов",
+  "Семён Рогов",
+  "Кира Наумова",
+  "Максим Громов",
+];
+
 export function Portrait({ name, size = 36 }: { name: string; size?: number }) {
   const key = hash(name);
   const clip = useId();
+  const [failed, setFailed] = useState(false);
+  const index = team.indexOf(name);
+  if (!failed && index >= 0) {
+    return (
+      <span
+        aria-hidden="true"
+        className="portrait"
+        style={{ width: size, height: size }}
+      >
+        <img
+          alt=""
+          src={import.meta.env.BASE_URL + "art/team.webp"}
+          onError={() => setFailed(true)}
+          style={{
+            left: -(index % 4) * 100 + "%",
+            top: -Math.floor(index / 4) * 100 + "%",
+          }}
+        />
+      </span>
+    );
+  }
   const first = name.split(" ")[0];
   const long = /^(Анна|Вера|Мария|Лидия|Лена|Аня|Ирина|Кира|Соня)$/.test(first);
   const style = name === "Илья Соколов" ? 5 : (key >>> 6) % hairstyles.length;

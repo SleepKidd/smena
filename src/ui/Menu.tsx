@@ -28,8 +28,10 @@ export function Menu({ day, s, continuing, start, open, guide }: MenuProps) {
   return (
     <main className="menu">
       <div className="menu-art" aria-hidden="true">
-        <div className="menu-room" />
-        <div className="leds" />
+        <div className="menu-room">
+          <span className="server-light" />
+          <span className="screen-light" />
+        </div>
       </div>
       <div className="menu-body">
         <div className="menu-logo">
@@ -51,19 +53,18 @@ export function Menu({ day, s, continuing, start, open, guide }: MenuProps) {
         ) : (
           <>
             <p>
-              Сегодня твой первый день в IT-отделе компании «Вектор». Коллеги
-              будут обращаться к тебе, когда что-то перестанет работать. Твоя
-              задача — выяснить, что случилось, исправить проблему и проверить,
-              что человек снова может работать.
+              Сегодня твой первый день в IT-отделе компании «Вектор». Выясняй,
+              что мешает коллегам работать, устраняй сбои и проверяй результат
+              вместе с ними.
             </p>
             <p>
-              Опыт не нужен. В первых сменах наставник покажет, с чего начать.
-              Постепенно ты научишься самостоятельно обслуживать два офиса.
+              Опыт не нужен. Сначала тебе поможет Андрей, а к концу игры ты
+              будешь самостоятельно обслуживать два офиса.
             </p>
           </>
         )}
         <button className="primary menu-start" onClick={start}>
-          <Play size={19} />
+          <Play size={19} fill="currentColor" />
           {continuing ? "Продолжить смену №" + day.id : "Начать игру"}
           <ArrowRight size={19} />
         </button>
