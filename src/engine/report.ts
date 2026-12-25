@@ -10,9 +10,10 @@ export function reportProblem(day:Day,s:State,i=s.selected){
  if(words(text).length<2||text.length<8)return "Коротко объясни, что мешало работе или как программа обрабатывает данные.";
  const terms=new Set(tokens([day.id===1?"экран выход гарнитура":"",reason(day,s,i),solution(day,s,i),t.term,t.field,t.initial,t.target,t.evidence,t.message,t.brief?.goal??""].join(" ")));
  const matches=new Set(tokens(text).filter(w=>terms.has(w)));
- if(!matches.size)return "Свяжи вывод с наблюдением: назови устройство, настройку, данные или действие из этой заявки.";
+ if(!matches.size||new Set(words(text)).size<2)return "Свяжи вывод с наблюдением: назови устройство, настройку, данные или действие из этой заявки.";
  if(day.id===1&&!s.variant&&/микрофон (не работал|был выключен|неисправен|сломан)/iu.test(text))return "Илью слышали. Сравни, куда шёл звук до исправления и после.";
- if(day.id===1&&!s.variant&&!/монитор|экран|выход|вывод|направ|наушник|динамик|устройств|сигнал/iu.test(text))return "Что случилось с воспроизведением звука? Сравни устройства до и после.";
+
+ if(day.id===1&&!s.variant&&!/монитор|экран|выход|вывод|направ|динамик|устройств|сигнал/iu.test(text))return "Уточни, куда шёл звук до исправления или что изменилось в настройке вывода.";
  if(day.id===1&&s.variant==="meeting"&&!/приложен|встреч|звон|выключ|глуш|отключ|мьют/iu.test(text))return "Уточни, где именно звук был отключён.";
  if(day.id===1&&s.variant==="device"&&!/подключ|обнаруж|видел|видит|разъ|кабел|соединен/iu.test(text))return "Опиши, что показала проверка подключения.";
  return "";

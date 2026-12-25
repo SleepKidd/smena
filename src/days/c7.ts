@@ -57,7 +57,7 @@ export function day(
     goal,
     news,
     tasks: tasks.map((t, i) =>
-      dependencies?.[i]?.length ? { ...t, requires: dependencies[i] } : t,
+      ({ ...t, ...(dependencies?.[i]?.length ? { requires: dependencies[i] } : {}), ...(t.person==="Кира Наумова"&&id>=117 ? {role:"Менеджер отдела продаж"} : {}) }),
     ),
   };
 }

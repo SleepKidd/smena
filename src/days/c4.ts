@@ -719,4 +719,4 @@ const days: Day[] = [
     ],
   },
 ];
-export default days;
+export default days.map(d => d.id >= 57 ? {...d,tasks: d.tasks.map(t=>t.person==="Вера Фомина"?{...t,role:"Отдел коммуникаций"}:t)} : d);

@@ -1,3 +1,4 @@
+import {nextShift} from "../src/engine/company";
 import { expect, test, beforeAll } from "vitest";
 import { loadPyodide, type PyodideAPI } from "pyodide";
 import { all, chapter, chapters } from "../src/engine/catalog";
@@ -80,8 +81,8 @@ test("Каталог: 150 уникальных дней и 10 глав", () => {
   expect(cases.size).toBe(212);
   console.log("Каталог:", days.length, "смен,", cases.size, "заявок");
 });
-function solve(d: Day, backup: boolean) {
-  let s = start(d, backup);
+function solve(d: Day, backup: boolean, previous?:State) {
+  let s = previous?nextShift(previous,d):start(d, backup);
   for (const [i, t] of d.tasks.entries()) {
     s = apply(d, s, { type: "select", number: i });
     s = apply(d, s, { type: "ask", number: 1 });
@@ -162,7 +163,7 @@ function solve(d: Day, backup: boolean) {
 const history: State[] = [];
 test.each(days)("Смена $id: $title", (d) => {
   const backup = history.some((s) => s.id === 100 || s.backup);
-  history.push(solve(d, backup));
+  history.push(solve(d, backup,history.at(-1)));
 });
 test("Сохранение всей кампании, проверка и обновление формата", () => {
   const state = history.at(-1)!;
@@ -338,4 +339,15 @@ test("Финал: одинаковое число строк не заменяе
   expect(apply(d, s, { type: "verify" }).tasks[3].verified).toBe(false);
   s = apply(d, s, { type: "change", value: d.tasks[3].target });
   expect(apply(d, s, { type: "verify" }).tasks[3].verified).toBe(true);
+});
+
+test("Смена отдела и рабочие файлы сохраняются; новая смена не разделяет объекты с предыдущей",()=>{
+ const prev=start(days[55]);
+ const old=apply(days[55],prev,{type:"pc",desk:2,op:"create",name:"План.txt",content:"Согласовано"});
+ const after=nextShift(old,days[56]);
+ expect(after.pc[2].files).toContainEqual({name:"План.txt",content:"Согласовано",folder:"Документы"});
+ expect(after.pc[2].files).not.toBe(old.pc[2].files);
+ expect(deskFor(days[56],0)).toBe(6);
+ expect(days[56].tasks[0].role).toContain("коммуникаций");
+ expect(nextShift(history[56],days[57]).log.join(" ")).toContain("Профиль Веры");
 });

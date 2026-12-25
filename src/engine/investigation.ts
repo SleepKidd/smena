@@ -56,6 +56,7 @@ export function comparison(d:Day,s:State,i=s.selected){
  const other=s.pc[peer];
  return [pcLabel(deskFor(d,i))+" · DNS "+n.resolver+" → "+(n.hasRoute&&n.links[3].ok?n.service:"нет ответа"),"Анна · "+pcLabel(peer)+" · DNS 10.0.0.2 → "+(other.devices.network?"10.0.0.10":"сетевая карта отключена")];
  }
+ if(d.id===75)return d.tasks.map((_,j)=>preview(d,s,j)!.title);
  if(d.id===150) {
  const counts=[0,1,2].map(j=>preview(d,s,j)!.rows.length-1);
  return ["Журнал приёмки: 42 заказа. Общий список: "+counts[0]+". Отчёт: "+counts[1]+". Копия: "+counts[2]+"."];
@@ -72,6 +73,7 @@ export function dayStatus(d:Day,s:State,i:number){
 }
 export function compareLabel(d:Day,i:number){
  const t=d.tasks[i];
+ if(d.id===75)return "Сверить базу, печать и сводку";
  if(d.id===150)return "Сверить источники";
  if(d.id===38)return "Сравнить два ПК";
  if(t.tool==="Сеть")return "Проследить путь запроса";

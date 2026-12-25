@@ -4,7 +4,7 @@ import {initialPC,changePC,printerReady,intact,type ComputerState,type PcAction}
 import {deskFor} from "./desks";
 import {netState} from "./network";
 import {dataCheck,preview} from "./data";
-import {audioState,brief,comparison,compareLabel,diagnosis,firstSnapshot,hasComparison,operationAllowed,printTask,station} from "./investigation";
+import {pcLabel,audioState,brief,comparison,compareLabel,diagnosis,firstSnapshot,hasComparison,operationAllowed,printTask,station} from "./investigation";
 import type { Day, Task } from "./types";
 export const questions=["Когда началось?","Что изменилось?","У кого ещё так?"];
 export const answers=(t:Task)=>[t.since,t.changed,t.scope];
@@ -36,6 +36,7 @@ export function reason(day:Day,s:State,i=s.selected){
 }
 export function solution(day:Day,s:State,i=s.selected){
  const t=day.tasks[i];
+ if(day.id===38&&s.tasks[i].autoDNS)return "Получили адрес службы имён автоматически и повторили запрос по имени.";
  if(t.key==="audio"&&s.variant==="meeting")return "Включили звук в приложении, не меняя общий уровень.";
  if(t.key==="audio"&&s.variant==="device")return "Переподключили наушники и проверили, что они появились в системе.";
  if(s.tasks[i].autoDNS)return "Получили адрес службы имён автоматически из настроек офиса.";
@@ -45,10 +46,12 @@ export function blockage(day:Day,s:State,i=s.selected):string{
  const t=day.tasks[i],a=s.tasks[i],pc=station(day,s,i);
  if(t.key==="audio")return audioState(day,s).works?"":audioState(day,s).signal+". "+t.failure;
  if(t.key==="printQueue")return printIssue(day,s);
+ if(day.id===75&&i===0&&s.tasks[2].value==="Удалить пробную запись из базы")return "Пробная запись удалена. Восстанови историю выдач в настройках сводки.";
  if(printTask(t)&&!printerReady(pc))return "На этом ПК не работает печать. Проверь принтер и процесс печати.";
  if(t.tool==="Файлы"&&!intact(pc))return "План смены изменён. Верни исходный файл в документы.";
  if(t.tool==="Файлы"&&!pc.processes.notes)return "Блокнот остановлен. Запусти его на этом ПК.";
  if(t.tool==="Компьютер"&&/клавиатур|набрать|ввести/iu.test(t.message+" "+t.check)&&!pc.devices.keyboard)return "Клавиатура отключена.";
+ if(day.id===38&&!s.pc[0].devices.network)return "Соседний ПК потерял связь. Включи его адаптер и повтори сравнение.";
  if(t.tool==="Сеть"){
  const n=netState(day,{...s,selected:i});
  const problem=n.links.find(x=>!x.ok);
@@ -78,7 +81,7 @@ export function hint(day:Day,s:State){
  if(ready(day,s)&&operationAllowed(day,s))return "Теперь проверь задачу сотрудника: «"+t.check+"».";
  if(a.hints.length===0)return t.key==="audio"&&s.variant?"Есть ли сигнал в самом приложении? Видит ли компьютер наушники?":brief(t).question;
  if(a.hints.length===1){
- if(!a.seen)return "В разделе «"+t.tool+"» выбери «"+brief(t).probe+"». Сравни результат с тем, что описал сотрудник.";
+ if(!a.seen)return "Открой "+pcLabel(deskFor(day,s.selected))+" и выбери «"+brief(t).probe+"». Сравни результат с тем, что описал сотрудник.";
  if(!a.compared&&hasComparison(day))return "Сравни данные: «"+compareLabel(day,s.selected)+"». "+t.mistake;
  return t.key==="audio"&&s.variant?audioState(day,s).signal+". Сравни состояние приложения и подключение.":t.mistake;
  }
@@ -94,6 +97,7 @@ export function apply(day:Day,state:State,action:Action):State{
  a.changes.push(text); log(text);
  a.feedback=text+". "+(t.key==="audio"?audioState(day,s).signal+".":ready(day,s)?"Проверь результат вместе с сотрудником.":blockage(day,s));
  };
+ if(a.closed&&["change","code","result","input","print","volume","appSound","audioDevice","autoDNS"].includes(action.type))return state;
  if(action.type==="select"&&s.tasks[action.number]){s.selected=action.number;s.screen=1;s.desk=deskFor(day,s.selected);return s}
  switch(action.type){
  case "screen":s.screen=action.number;s.desk=action.desk??deskFor(day,s.selected);break;
