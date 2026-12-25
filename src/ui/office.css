@@ -315,3 +315,172 @@
   animation: none !important;
   transition: none !important;
 }
+.office-head,
+.office-views {
+  flex-wrap: wrap;
+}
+.office-views {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+.office-views button {
+  font-size: 0.85rem;
+  padding: 0.42rem 0.65rem;
+  min-height: 40px;
+}
+.office-photo {
+  position: relative;
+  margin: auto;
+  width: min(100%, 112vh);
+  aspect-ratio: 800/450;
+}
+.office-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.office-photo button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 13%;
+  height: 16%;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  border-radius: 12px;
+  background: transparent;
+  border: 2px solid transparent;
+}
+.office-photo button span {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -55%);
+  width: max-content;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #102233;
+  color: #fff;
+  border: 1px solid #aac2d5;
+  border-radius: 12px;
+  font-size: 0.82rem;
+  padding: 2px 7px;
+  font-weight: 700;
+}
+.office-photo button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  border-color: #6edbff;
+  background: #65d2ff22;
+}
+.office-photo button[aria-pressed="true"] span {
+  color: #0d2032;
+  background: #76dbff;
+}
+.office-photo button span.waiting,
+.desk-photo .waiting {
+  background: #ffbe69;
+  color: #231705;
+}
+.office-photo button span.verified,
+.desk-photo .verified {
+  background: #80e8b5;
+  color: #0d2419;
+}
+.computer-gallery {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+  padding: 0.7rem;
+}
+.computer-gallery button {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  border-radius: 10px;
+  overflow: hidden;
+  padding: 0;
+  min-width: 0;
+  gap: 0;
+}
+.computer-gallery button > span {
+  display: flex;
+  text-align: left;
+  font-size: 0.9rem;
+  align-items: center;
+  padding: 0.55rem;
+  gap: 0.45rem;
+  overflow-wrap: anywhere;
+}
+.computer-gallery button b {
+  white-space: nowrap;
+  color: var(--accent);
+}
+.computer-gallery button svg {
+  flex: none;
+  margin-left: auto;
+}
+.desk-photo {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 220/124;
+  background: var(--map-ground);
+}
+.desk-photo > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.desk-photo img {
+  position: absolute;
+  width: 363.64%;
+  max-width: none;
+  height: auto;
+}
+.desk-photo span {
+  position: absolute;
+  top: 0.45rem;
+  left: 0.45rem;
+  font-size: 0.78rem;
+  padding: 0.2rem 0.4rem;
+  border-radius: 6px;
+}
+@container (max-width:680px) {
+  .computer-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .computer-gallery button > span {
+    display: block;
+  }
+  .computer-gallery button b {
+    display: block;
+  }
+  .computer-gallery button > span svg {
+    display: none;
+  }
+}
+@container (max-width:390px) {
+  .office-head > span {
+    display: none;
+  }
+  .office-views {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .office-views button {
+    padding: 0.4rem 0.5rem;
+  }
+  .office-photo button span {
+    padding: 2px 5px;
+  }
+  .office-photo button {
+    width: 14%;
+    height: 18%;
+  }
+  .computer-gallery {
+    padding: 0.4rem;
+    gap: 0.45rem;
+  }
+}

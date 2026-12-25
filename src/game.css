@@ -1447,3 +1447,26 @@ aside {
     padding-bottom: 2.8rem;
   }
 }
+.details .office-link {
+  text-align: left;
+  justify-content: flex-start;
+  padding: 0.35rem 0.65rem 0.35rem 0.35rem;
+  gap: 0.7rem;
+}
+.office-link img {
+  width: 5.2rem;
+  border-radius: 6px;
+  aspect-ratio: 16/9;
+}
+.office-link span {
+  flex: 1;
+}
+.office-link small {
+  display: block;
+}
+.details .draft {
+  overflow-wrap: anywhere;
+}
+.details #note {
+  font-size: max(1rem, 16px);
+}
