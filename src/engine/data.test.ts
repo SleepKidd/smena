@@ -9,6 +9,8 @@ test("Проверка содержимого каждой таблицы и к�
     let s = start(day, true);
     day.tasks.forEach((task, i) => {
       s = apply(day, s, { type: "select", number: i });
+      s = apply(day, s, { type: "inspect" });
+      s = apply(day, s, { type: "compare" });
       for (const value of task.options) {
         s = apply(day, s, { type: "change", value });
         expect(preview(day, s)?.rows.length).toBeGreaterThan(0);
@@ -53,22 +55,32 @@ test("Сверка отличает повтор, замену и изменен
 });
 test("Отказ в сверке при потере любого из трёх источников", () => {
   const day = finalChapter.at(-1)!;
-  const s = start(day);
-  for (const [i, t] of day.tasks.entries()) s.tasks[i].value = t.target;
+  let s = start(day);
+  for (const [i, t] of day.tasks.entries()) {
+    s = apply(day, s, { type: "select", number: i });
+    s = apply(day, s, { type: "inspect" });
+    s = apply(day, s, { type: "compare" });
+    s = apply(day, s, { type: "change", value: t.target });
+  }
   expect(dataCheck(day, s, 3)).toBe(true);
   for (const i of [0, 1, 2]) {
-    s.tasks[i].value = day.tasks[i].initial;
-    expect(dataCheck(day, s, 3)).toBe(false);
-    s.tasks[i].value = day.tasks[i].target;
+    const original = apply(day, s, { type: "select", number: i });
+    const broken = apply(day, original, {
+      type: "change",
+      value: day.tasks[i].initial,
+    });
+    expect(dataCheck(day, broken, 3)).toBe(false);
   }
 });
 test("SQL: живой запрос на SQLite возвращает только открытую заявку", async () => {
   await loadDatabase();
   const day = chapter.find((d) => d.id === 98)!;
-  const s = start(day);
+  let s = start(day);
   expect(preview(day, s)?.rows).toHaveLength(1);
-  s.tasks[0].value = "closed IS NULL";
+  s = apply(day, s, { type: "inspect" });
+  s = apply(day, s, { type: "compare" });
+  s = apply(day, s, { type: "change", value: "closed IS NULL" });
   expect(preview(day, s)?.rows[1]).toEqual(["17", "NULL"]);
-  s.tasks[0].value = "closed IS NOT NULL";
+  s = apply(day, s, { type: "change", value: "closed IS NOT NULL" });
   expect(preview(day, s)?.rows).toHaveLength(3);
 });

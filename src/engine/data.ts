@@ -1,3 +1,4 @@
+import {deskFor} from "./desks";
 import type { Day } from "./types";
 import type { State } from "./sim";
 import type { SqlJsStatic } from "sql.js";
@@ -95,16 +96,16 @@ export function sameOrders(a: string[][], b: string[][]) {
     sum(a) === sum(b)
   );
 }
-function orders(s: State, i: number): Preview {
+function orders(day:Day,s: State, i: number): Preview {
   const journal = Array.from({ length: 42 }, (_, n) => [
     String(401 + n),
     String(2 + (n % 3)),
   ]);
   const [route, report, backup, audit] = s.tasks.map((a) => a.value);
   const shared =
-    route === "Через служебный сегмент" && s.adapter && s.site ? journal : [];
+    route === "Через служебный сегмент" && s.pc[deskFor(day,0)].devices.network ? journal : [];
   const reportRows =
-    report === "Каждый рабочий день" && s.site ? journal : journal.slice(0, 37);
+    report === "Каждый рабочий день" && s.pc[deskFor(day,1)].devices.network ? journal : journal.slice(0, 37);
   const copy =
     backup === "Резерв B"
       ? (JSON.parse(JSON.stringify(journal)) as string[][])
@@ -416,7 +417,7 @@ export function preview(
     case 105:
       return restore(s, i);
     case 150:
-      return orders(s, i);
+      return orders(day,s, i);
   }
 }
 export function dataCheck(day: Day, s: State, i: number): boolean {
