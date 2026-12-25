@@ -117,7 +117,6 @@ function App() {
   const [guide, setGuide] = useState<Guide>(0);
   const [detail, setDetail] = useState(0);
   const [focus, setFocus] = useState(false);
-  const [section, setSection] = useState(0);
   const [showBrief, setShowBrief] = useState(true);
   const [lastDesk, setLastDesk] = useState(0);
 
@@ -269,7 +268,11 @@ function App() {
         setDetail(0);
         setShowBrief(true);
       }
-      if (action.type === "inspect" || action.type === "compare") {
+      if (
+        action.type === "inspect" ||
+        action.type === "compare" ||
+        action.type === "comparePC"
+      ) {
         setDetail(1);
         setShowBrief(true);
       }
@@ -315,11 +318,7 @@ function App() {
       setMenu(false);
       setHasSave(true);
       updateGuide(0);
-      setMobile(2);
-      setOffice(
-        list.find((d) => d.id === active.id)?.tasks[active.selected].office ??
-          1,
-      );
+      setMobile(active.screen === 5 ? 1 : 2);
       setOffice(n >= 8 ? 2 : 1);
       update(data);
       if (complete(d, active)) setPage("Разбор");
@@ -432,13 +431,13 @@ function App() {
   };
   const props = { day, s, send, term: () => setPage("Термин") };
   const activeDesk = deskFor(day, s.selected);
-  const switchTab = (next: number, n = activeDesk) => {
+  const switchTab = (next: number, n = activeDesk, panel?: number) => {
     setTab(next);
     setDesk(n);
     setLastDesk(n);
     setOffice(n >= 8 ? 2 : 1);
     setMobile(1);
-    send({ type: "screen", number: next, desk: n });
+    send({ type: "screen", number: next, desk: n, panel });
     if (window.innerWidth <= 960) window.scrollTo(0, 0);
   };
   const openDesk = (n = activeDesk) => {
@@ -467,7 +466,6 @@ function App() {
         setDetail(0);
         setShowBrief(true);
       } else {
-        setSection(0);
         switchTab(5, n);
       }
     }
@@ -828,17 +826,15 @@ function App() {
                     key={desk}
                     {...props}
                     desk={desk}
-                    initial={section}
+                    panel={s.panel}
+                    setPanel={(panel) => switchTab(5, desk, panel)}
                   />
                 </>
               )}
               {tab === 0 && (
                 <Work
                   {...props}
-                  openPC={(n) => {
-                    setSection(n === 2 ? 3 : n);
-                    switchTab(5);
-                  }}
+                  openPC={(n) => switchTab(5, activeDesk, n)}
                   openTab={(n) => switchTab(n)}
                   home={() => switchTab(1, desk)}
                 />

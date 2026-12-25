@@ -1,6 +1,7 @@
 import { deskFor } from "./desks";
 import type { Day } from "./types";
 import type { State } from "./sim";
+export const officeDNS = "10.0.0.2";
 export type Link = { label: string; status: string; ok: boolean };
 export function netState(d: Day, s: State) {
   const ticket = s.tasks[s.selected];
@@ -27,7 +28,7 @@ export function netState(d: Day, s: State) {
             : "10.0.0.21";
   const mask = is(33) ? v : "255.255.255.0";
   const gateway = is(34) ? v : "10.0.0.1";
-  const resolver = is(38) && !ticket.autoDNS ? v : "10.0.0.2";
+  const resolver = is(38) && !ticket.autoDNS ? v : officeDNS;
   const wifi = is(37) || is(40) || (is(45) && s.selected === 2);
   const service = is(33)
     ? "10.0.0.70"
@@ -61,7 +62,7 @@ export function netState(d: Day, s: State) {
     (d.id !== 150 || s.selected !== 0 || v === "Через служебный сегмент");
   const backward = !is(44) || s.selected === 0 || v === "Через 10.0.1.2";
   const names =
-    resolver === "10.0.0.2" &&
+    resolver === officeDNS &&
     (!is(41) || v === "Обновить запись портала") &&
     (!is(45) || s.selected !== 1 || v === "Получать из DNS") &&
     (!is(43) || s.selected !== 1 || v === "print.office");

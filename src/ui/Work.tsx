@@ -1,3 +1,4 @@
+import { Workspace } from "./Workspace";
 import { Printer } from "./Printer";
 import { compactChanges, draft } from "../engine/report";
 import { useState, lazy, Suspense } from "react";
@@ -159,50 +160,36 @@ function Desk({
 } & Props) {
   const t = day.tasks[s.selected],
     a = s.tasks[s.selected],
-    label = pcLabel(deskFor(day, s.selected));
+    desk = deskFor(day, s.selected);
   const icon = t.key === "audio" ? Volume2 : icons[t.tool] || Monitor;
-  const Icon = icon,
-    pc = station(day, s);
+  const Icon = icon;
   return (
     <section className="desktop">
-      <div className="scene">
-        <div className="stationName">
-          <Portrait name={t.person} size={32} />
-          {label} · {t.person}
-        </div>
-        <div className="monitorArt">
-          <div className="screenArt">
-            <div className="deskbar">
-              <span>{t.office === 2 ? "Север" : "Вектор"}</span>
-              <span>
-                {pc.devices.network ? <Network /> : <TriangleAlert />}
-                {pc.devices.headphones && <Headphones />}
-                <Volume2 />
-              </span>
-            </div>
-            <div className="shortcuts">
-              <button onClick={() => send({ type: "inspect" })}>
-                <Icon />
-                {subject(t)}
-              </button>
-              <button onClick={() => openPC(0)}>
-                <AppWindow />
-                Приложения
-              </button>
-              <button onClick={() => openPC(2)}>
-                <Plug />
-                Устройства
-              </button>
-              {day.id >= 3 && (
-                <button onClick={() => openPC(1)}>
-                  <FolderOpen />
-                  Файлы
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
+      <Workspace
+        desk={desk}
+        name={t.person}
+        pc={station(day, s)}
+        silent={t.key === "audio" && (!s.volume || !a.appSound)}
+      >
+        <button onClick={() => send({ type: "inspect" })}>
+          <Icon />
+          {subject(t)}
+        </button>
+        <button onClick={() => openPC(0)}>
+          <AppWindow />
+          Приложения
+        </button>
+        <button onClick={() => openPC(3)}>
+          <Plug />
+          Устройства
+        </button>
+        {day.id >= 3 && (
+          <button onClick={() => openPC(1)}>
+            <FolderOpen />
+            Файлы
+          </button>
+        )}
+      </Workspace>
       <div className="bench">
         <div>
           <h2>{day.code ? "Работа с программой" : day.title}</h2>

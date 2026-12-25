@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import type { Props } from "./Work";
 import { operationAllowed, comparison } from "../engine/investigation";
-import { netState } from "../engine/network";
+import { netState, officeDNS } from "../engine/network";
 export default function NetworkView({
   day,
   s,
@@ -203,7 +203,7 @@ export default function NetworkView({
       <p>
         {day.id === 38
           ? comparison(day, s)[1]
-          : "Соседний ПК: 10.0.0.22 · DNS 10.0.0.2"}
+          : "Соседний ПК: 10.0.0.22 · DNS " + officeDNS}
       </p>
       <p>
         Сервер {service}: {hasRoute ? "доступен по адресу" : "нет связи"}
