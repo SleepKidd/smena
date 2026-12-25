@@ -330,6 +330,7 @@
   min-height: 40px;
 }
 .office-photo {
+  container-type: inline-size;
   position: relative;
   margin: auto;
   width: min(100%, 112vh);
